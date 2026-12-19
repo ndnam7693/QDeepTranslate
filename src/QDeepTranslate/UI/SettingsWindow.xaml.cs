@@ -19,20 +19,42 @@ public partial class SettingsWindow : Window
     private readonly SettingsService _settings;
     private readonly GlossaryService _glossary;
     private readonly WindowsOcrService _ocrService;
+    private readonly string _originalUiLanguage;
     private UpdateCheckResult? _lastUpdateResult;
     private bool _suppressThemePreview;
     private bool _suppressLangRoutingPreview;
+    private bool _suppressLanguagePreview;
+    private bool _saved;
+    private bool _hasDynamicUpdateMessage;
+    private bool _hasCustomQuickAddHint;
 
     public event EventHandler? ExitForUpdateRequested;
 
     public SettingsWindow(SettingsService settings, GlossaryService glossary, WindowsOcrService ocrService)
     {
         InitializeComponent();
-        Title = $"Cài đặt {AppInfo.AppName} v{AppInfo.CurrentVersion}";
         _settings = settings;
         _glossary = glossary;
         _ocrService = ocrService;
+        _originalUiLanguage = LocalizationService.NormalizeLanguageCode(settings.Current.UiLanguage);
+        LocalizationService.LanguageChanged += OnLanguageChanged;
         LoadToUi();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        LocalizationService.LanguageChanged -= OnLanguageChanged;
+        if (!_saved)
+            LocalizationService.ApplyLanguage(_originalUiLanguage);
+        base.OnClosed(e);
+    }
+
+    private void OnLanguageChanged(object? sender, string lang)
+    {
+        if (Dispatcher.CheckAccess())
+            RefreshLocalizedDynamicUi();
+        else
+            Dispatcher.BeginInvoke(RefreshLocalizedDynamicUi);
     }
 
     public void SelectApiTab() => MainTabControl.SelectedIndex = 1;
@@ -50,14 +72,10 @@ public partial class SettingsWindow : Window
 
     public void SetQcDemoUpdateState()
     {
+        _hasDynamicUpdateMessage = true;
         TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
-        TxtUpdateStatus.Text = $"Đã có bản mới v1.1.0 (bạn đang dùng v{AppInfo.CurrentVersion}).";
+        TxtUpdateStatus.Text = LocalizationService.Format("qc.demo.update_available", AppInfo.CurrentVersion);
         BtnInstallUpdate.Visibility = Visibility.Visible;
-        BtnOpenReleasePage.Visibility = Visibility.Visible;
-        TxtReleaseNotes.Text =
-            "• Cải thiện tốc độ dịch & viết lại câu AI (~1s)\n" +
-            "• Tự động nhận diện văn bản pha Anh–Việt\n" +
-            "• Giữ nguyên settings.json (API Key) và glossary.xlsx khi cập nhật";
     }
 
     private void LoadToUi()
@@ -94,10 +112,9 @@ public partial class SettingsWindow : Window
             }
         });
 
-        var langs = _ocrService.GetAvailableLanguages();
-        TxtAvailableOcrLangs.Text = langs.Count > 0 ? string.Join(", ", langs) : "(Chưa cài gói offline)";
-
-        RefreshGlossaryInfo();
+        _suppressLanguagePreview = true;
+        SelectComboByTag(CmbUiLanguage, LocalizationService.NormalizeLanguageCode(s.UiLanguage));
+        _suppressLanguagePreview = false;
 
         _suppressThemePreview = true;
         SelectComboByTag(CmbTheme, s.Theme);
@@ -112,7 +129,6 @@ public partial class SettingsWindow : Window
         SelectComboByTag(CmbSecondLayerLang, s.SecondLayerTargetLanguage);
         CmbSecondLayerLang.IsEnabled = s.EnableSecondTranslationLayer;
         _suppressLangRoutingPreview = false;
-        UpdateLangRoutingPreview();
         TxtFontSize.Text = s.PopupFontSize.ToString("0.#");
         ChkShowSourcePreview.IsChecked = s.ShowSourcePreview;
         ChkEnableWheelZoom.IsChecked = s.EnableWheelZoomOnPopup;
@@ -121,18 +137,79 @@ public partial class SettingsWindow : Window
 
         TxtAboutTitle.Text = AppInfo.AppName;
         TxtAboutVersion.Text = $"v{AppInfo.CurrentVersion}";
-        TxtAboutAuthor.Text = $"Tác giả: {AppInfo.Author}";
-        TxtAboutOrigin.Text = AppInfo.OriginNote;
-        TxtFullChangelog.Text = AppInfo.FormatFullChangelog();
+        TxtAuthorName.Text = AppInfo.AuthorName;
+        TxtAuthorRole.Text = AppInfo.AuthorRole;
+        TxtAuthorPhone.Text = AppInfo.AuthorPhone;
+        BtnOpenEmail.Content = AppInfo.AuthorEmail;
+        BtnOpenEmail.ToolTip = $"mailto:{AppInfo.AuthorEmail}";
+        BtnOpenWebsite.Content = AppInfo.AuthorWebsiteDisplay;
+        BtnOpenWebsite.ToolTip = AppInfo.AuthorWebsiteUrl;
+        BtnOpenGitHub.Content = AppInfo.GitHubRepoDisplay;
+        BtnOpenGitHub.ToolTip = AppInfo.GitHubRepoUrl;
+        QrBorder.ToolTip = AppInfo.AuthorWebsiteUrl;
         ChkAutoCheckUpdates.IsChecked = s.AutoCheckUpdates;
-        TxtUpdateStatus.Text = "Nhấn 'Kiểm tra cập nhật' để kiểm tra bản mới nhất từ GitHub Releases.";
-        TxtReleaseNotes.Text = "Cập nhật tự động giữ nguyên API Key (settings.json) và từ điển thuật ngữ (glossary.xlsx).";
+
+        RefreshLocalizedDynamicUi();
+    }
+
+    private void RefreshLocalizedDynamicUi()
+    {
+        Title = LocalizationService.Format("settings.window_title", AppInfo.AppName, AppInfo.CurrentVersion);
+
+        CbiEngineGoogle.Content = LocalizationService.Get("settings.api.engine_google");
+        CbiEngineBing.Content = LocalizationService.Get("settings.api.engine_bing");
+        CbiEngineAi.Content = LocalizationService.Get("settings.api.engine_ai");
+        RefreshComboSelection(CmbActiveEngine);
+
+        CbiProviderGemini.Content = LocalizationService.Get("settings.api.provider_gemini");
+        CbiProviderOpenAi.Content = LocalizationService.Get("settings.api.provider_openai");
+        RefreshComboSelection(CmbAiProvider);
+
+        CbiOcrWinAuto.Content = LocalizationService.Get("settings.ocr.win_auto");
+        CbiOcrWinEn.Content = LocalizationService.Get("settings.ocr.win_en");
+        CbiOcrWinJa.Content = LocalizationService.Get("settings.ocr.win_ja");
+        CbiOcrAiVision.Content = LocalizationService.Get("settings.ocr.ai_vision");
+        RefreshComboSelection(CmbOcrMode);
+
+        CbiThemeLight.Content = LocalizationService.Get("settings.appearance.theme_light");
+        CbiThemeDark.Content = LocalizationService.Get("settings.appearance.theme_dark");
+        _suppressThemePreview = true;
+        RefreshComboSelection(CmbTheme);
+        _suppressThemePreview = false;
+
+        CbiCloseHide.Content = LocalizationService.Get("settings.appearance.close_hide");
+        CbiCloseExit.Content = LocalizationService.Get("settings.appearance.close_exit");
+        RefreshComboSelection(CmbCloseAction);
+
+        var langs = _ocrService.GetAvailableLanguages();
+        TxtAvailableOcrLangs.Text = langs.Count > 0 ? string.Join(", ", langs) : LocalizationService.Get("settings.ocr.none_installed");
+
+        RefreshGlossaryInfo();
+        if (!_hasCustomQuickAddHint)
+            TxtQuickAddHint.Text = LocalizationService.Get("settings.glossary.quick_add_hint");
+
+        UpdateLangRoutingPreview();
+
+        TxtAboutOrigin.Text = AppInfo.OriginNote;
+
+        if (!_hasDynamicUpdateMessage)
+        {
+            TxtUpdateStatus.Text = LocalizationService.Format("settings.about.update_idle_compact", AppInfo.CurrentVersion);
+        }
+    }
+
+    private static void RefreshComboSelection(System.Windows.Controls.ComboBox cmb)
+    {
+        var sel = cmb.SelectedItem;
+        if (sel == null) return;
+        cmb.SelectedItem = null;
+        cmb.SelectedItem = sel;
     }
 
     private void RefreshGlossaryInfo()
     {
-        TxtGlossaryPath.Text = $"File: {_glossary.ActiveFilePath}";
-        TxtGlossaryCount.Text = $"Đã nạp: {_glossary.Count} thuật ngữ";
+        TxtGlossaryPath.Text = LocalizationService.Format("settings.glossary.file_fmt", _glossary.ActiveFilePath);
+        TxtGlossaryCount.Text = LocalizationService.Format("settings.glossary.count_fmt", _glossary.Count);
     }
 
     private static void SelectComboByTag(System.Windows.Controls.ComboBox cmb, string tag)
@@ -189,7 +266,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Không mở được file Glossary: {ex.Message}", "QDeepTranslate");
+            System.Windows.MessageBox.Show(LocalizationService.Format("settings.glossary.open_failed", ex.Message), AppInfo.AppName);
         }
     }
 
@@ -218,11 +295,11 @@ public partial class SettingsWindow : Window
 
         string pUp = p.ToUpperInvariant();
         string sUp = s.ToUpperInvariant();
-        TxtSecondaryLangLabel.Text = $"Khi nguồn là {pUp} →";
+        TxtSecondaryLangLabel.Text = LocalizationService.Format("settings.routing.when_source_fmt", pUp);
 
         if (!l2On)
         {
-            TxtLangRoutingPreview.Text = $"Ví dụ Lớp 1: Ngoại ngữ → {pUp}   |   Nguồn {pUp} → {sUp}";
+            TxtLangRoutingPreview.Text = LocalizationService.Format("settings.routing.preview_single_fmt", pUp, sUp);
             return;
         }
 
@@ -233,10 +310,21 @@ public partial class SettingsWindow : Window
         string jaL1 = LanguageDetector.ResolveTargetLanguage("こんにちは", p, s);
         string jaL2 = LanguageDetector.ResolveSecondTargetLanguage("こんにちは", jaL1, l2);
 
-        TxtLangRoutingPreview.Text =
-            $"Ví dụ: EN → (1) {enL1.ToUpperInvariant()} · (2) {enL2.ToUpperInvariant()}   |   " +
-            $"VI → (1) {viL1.ToUpperInvariant()} · (2) {viL2.ToUpperInvariant()}   |   " +
-            $"JA → (1) {jaL1.ToUpperInvariant()} · (2) {jaL2.ToUpperInvariant()}";
+        TxtLangRoutingPreview.Text = LocalizationService.Format(
+            "settings.routing.preview_dual_fmt",
+            enL1.ToUpperInvariant(),
+            enL2.ToUpperInvariant(),
+            viL1.ToUpperInvariant(),
+            viL2.ToUpperInvariant(),
+            jaL1.ToUpperInvariant(),
+            jaL2.ToUpperInvariant());
+    }
+
+    private void CmbUiLanguage_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressLanguagePreview) return;
+        if (CmbUiLanguage.SelectedItem is ComboBoxItem item && item.Tag is string lang)
+            LocalizationService.ApplyLanguage(lang);
     }
 
     private void CmbTheme_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -261,6 +349,7 @@ public partial class SettingsWindow : Window
             Resources["InputBg"] = BrushFromRgb(15, 23, 42);
             Resources["BtnBg"] = BrushFromRgb(51, 65, 85);
             Resources["BtnFg"] = BrushFromRgb(241, 245, 249);
+            Resources["LinkFg"] = BrushFromRgb(96, 165, 250);
         }
         else
         {
@@ -274,6 +363,7 @@ public partial class SettingsWindow : Window
             Resources["InputBg"] = System.Windows.Media.Brushes.White;
             Resources["BtnBg"] = BrushFromRgb(241, 245, 249);
             Resources["BtnFg"] = BrushFromRgb(15, 23, 42);
+            Resources["LinkFg"] = BrushFromRgb(37, 99, 235);
         }
     }
 
@@ -288,24 +378,27 @@ public partial class SettingsWindow : Window
 
         if (string.IsNullOrWhiteSpace(src) || string.IsNullOrWhiteSpace(tgt))
         {
+            _hasCustomQuickAddHint = true;
             TxtQuickAddHint.Foreground = BrushFromRgb(220, 38, 38);
-            TxtQuickAddHint.Text = "Vui lòng nhập cả Từ gốc và Nghĩa dịch trước khi thêm.";
+            TxtQuickAddHint.Text = LocalizationService.Get("settings.glossary.quick_add_missing");
             return;
         }
 
         if (_glossary.AddOrUpdateEntry(src, tgt, note))
         {
+            _hasCustomQuickAddHint = true;
             RefreshGlossaryInfo();
             TxtNewTermSource.Clear();
             TxtNewTermTarget.Clear();
             TxtNewTermNote.Clear();
             TxtQuickAddHint.Foreground = BrushFromRgb(22, 163, 74);
-            TxtQuickAddHint.Text = $"Đã lưu \"{src} → {tgt}\" vào từ điển 2 chiều.";
+            TxtQuickAddHint.Text = LocalizationService.Format("settings.glossary.quick_add_saved", src, tgt);
         }
         else
         {
+            _hasCustomQuickAddHint = true;
             TxtQuickAddHint.Foreground = BrushFromRgb(220, 38, 38);
-            TxtQuickAddHint.Text = "Không ghi được file (nếu Excel đang giữ khóa, hãy đóng hoặc lưu bằng Excel).";
+            TxtQuickAddHint.Text = LocalizationService.Get("settings.glossary.quick_add_failed");
         }
     }
 
@@ -340,7 +433,7 @@ public partial class SettingsWindow : Window
     {
         btn.IsEnabled = false;
         statusLabel.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139));
-        statusLabel.Text = "Đang kiểm tra...";
+        statusLabel.Text = LocalizationService.Get("settings.api.testing");
         try
         {
             var res = await testAction();
@@ -364,7 +457,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Không mở được trình duyệt: {ex.Message}", "QDeepTranslate");
+            System.Windows.MessageBox.Show(LocalizationService.Format("settings.about.browser_open_failed", ex.Message), AppInfo.AppName);
         }
     }
 
@@ -374,7 +467,7 @@ public partial class SettingsWindow : Window
 
         if (!HotkeySpec.TryParse(TxtDoubleTapHotkey.Text, out _))
         {
-            System.Windows.MessageBox.Show("Phím bấm đúp không hợp lệ (ví dụ: Ctrl+C+C).", "QDeepTranslate");
+            System.Windows.MessageBox.Show(LocalizationService.Get("settings.val.double_tap"), AppInfo.AppName);
             return;
         }
         if (!HotkeySpec.TryParse(TxtTranslateHotkey.Text, out _) ||
@@ -382,23 +475,23 @@ public partial class SettingsWindow : Window
             !HotkeySpec.TryParse(TxtOcrHotkey.Text, out _) ||
             !HotkeySpec.TryParse(TxtRewriteHotkey.Text, out _))
         {
-            System.Windows.MessageBox.Show("Một trong các phím tắt không hợp lệ (ví dụ: Ctrl+Q, Alt+Q, Alt+W).", "QDeepTranslate");
+            System.Windows.MessageBox.Show(LocalizationService.Get("settings.val.hotkeys"), AppInfo.AppName);
             return;
         }
 
         if (!int.TryParse(TxtDoubleTapThreshold.Text.Trim(), out int thr) || thr < 150 || thr > 1200)
         {
-            System.Windows.MessageBox.Show("Độ trễ bấm đúp phải là số nguyên từ 150 đến 1200 ms.", "QDeepTranslate");
+            System.Windows.MessageBox.Show(LocalizationService.Get("settings.val.threshold"), AppInfo.AppName);
             return;
         }
         if (!int.TryParse(TxtAutoHideMs.Text.Trim(), out int hideMs) || hideMs < 800 || hideMs > 10000)
         {
-            System.Windows.MessageBox.Show("Thời gian tự ẩn icon nổi phải từ 800 đến 10000 ms.", "QDeepTranslate");
+            System.Windows.MessageBox.Show(LocalizationService.Get("settings.val.autohide"), AppInfo.AppName);
             return;
         }
         if (!double.TryParse(TxtFontSize.Text.Trim(), out double fs) || fs < 11 || fs > 26)
         {
-            System.Windows.MessageBox.Show("Cỡ chữ kết quả dịch phải từ 11 đến 26.", "QDeepTranslate");
+            System.Windows.MessageBox.Show(LocalizationService.Get("settings.val.fontsize"), AppInfo.AppName);
             return;
         }
 
@@ -443,6 +536,8 @@ public partial class SettingsWindow : Window
             }
         }
 
+        if (CmbUiLanguage.SelectedItem is ComboBoxItem uiLangItem)
+            s.UiLanguage = LocalizationService.NormalizeLanguageCode(uiLangItem.Tag?.ToString());
         if (CmbTheme.SelectedItem is ComboBoxItem themeItem)
             s.Theme = themeItem.Tag?.ToString() ?? "Light";
         if (CmbPrimaryLang.SelectedItem is ComboBoxItem primItem)
@@ -464,6 +559,8 @@ public partial class SettingsWindow : Window
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        _saved = true;
+        LocalizationService.ApplyLanguage(s.UiLanguage);
         _settings.Save(s);
         SetStartupEnabled(ChkRunAtStartup.IsChecked == true);
         Close();
@@ -471,11 +568,11 @@ public partial class SettingsWindow : Window
 
     private async void BtnCheckUpdate_Click(object sender, RoutedEventArgs e)
     {
+        _hasDynamicUpdateMessage = true;
         BtnCheckUpdate.IsEnabled = false;
         BtnInstallUpdate.Visibility = Visibility.Collapsed;
-        BtnOpenReleasePage.Visibility = Visibility.Collapsed;
         TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139));
-        TxtUpdateStatus.Text = "Đang kiểm tra phiên bản mới trên GitHub...";
+        TxtUpdateStatus.Text = LocalizationService.Get("settings.about.update_checking");
 
         try
         {
@@ -495,18 +592,11 @@ public partial class SettingsWindow : Window
                 string sizeInfo = res.AssetSizeBytes > 0 ? $" ({res.AssetSizeBytes / (1024.0 * 1024.0):0.1} MB)" : "";
                 TxtUpdateStatus.Text = res.Message + sizeInfo;
                 BtnInstallUpdate.Visibility = !string.IsNullOrWhiteSpace(res.DownloadUrl) ? Visibility.Visible : Visibility.Collapsed;
-                BtnOpenReleasePage.Visibility = !string.IsNullOrWhiteSpace(res.ReleasePageUrl) ? Visibility.Visible : Visibility.Collapsed;
-                TxtReleaseNotes.Text = string.IsNullOrWhiteSpace(res.ReleaseNotes)
-                    ? $"Phiên bản v{res.LatestVersion} đã sẵn sàng."
-                    : res.ReleaseNotes;
             }
             else
             {
                 TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
                 TxtUpdateStatus.Text = res.Message;
-                BtnOpenReleasePage.Visibility = !string.IsNullOrWhiteSpace(res.ReleasePageUrl) ? Visibility.Visible : Visibility.Collapsed;
-                if (!string.IsNullOrWhiteSpace(res.ReleaseNotes))
-                    TxtReleaseNotes.Text = res.ReleaseNotes;
             }
         }
         finally
@@ -520,17 +610,18 @@ public partial class SettingsWindow : Window
         var dlUrl = _lastUpdateResult?.DownloadUrl;
         if (string.IsNullOrWhiteSpace(dlUrl)) return;
 
+        _hasDynamicUpdateMessage = true;
         BtnCheckUpdate.IsEnabled = false;
         BtnInstallUpdate.IsEnabled = false;
         PbUpdateProgress.Visibility = Visibility.Visible;
         PbUpdateProgress.Value = 0;
         TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
-        TxtUpdateStatus.Text = "Đang tải bản cập nhật mới...";
+        TxtUpdateStatus.Text = LocalizationService.Get("settings.about.update_downloading");
 
         var progress = new Progress<int>(pct =>
         {
             PbUpdateProgress.Value = pct;
-            TxtUpdateStatus.Text = $"Đang tải bản cập nhật... {pct}%";
+            TxtUpdateStatus.Text = LocalizationService.Format("settings.about.update_downloading_pct", pct);
         });
 
         var (ok, msg) = await UpdateService.DownloadAndInstallUpdateAsync(
@@ -548,12 +639,20 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void BtnOpenReleasePage_Click(object sender, RoutedEventArgs e)
-    {
-        var url = _lastUpdateResult?.ReleasePageUrl;
-        if (!string.IsNullOrWhiteSpace(url))
-            OpenUrl(url);
-    }
+    private void BtnOpenChangelog_Click(object sender, RoutedEventArgs e) =>
+        OpenUrl(_lastUpdateResult?.ReleasePageUrl ?? AppInfo.GitHubReleasesUrl);
+
+    private void BtnOpenEmail_Click(object sender, RoutedEventArgs e) =>
+        OpenUrl($"mailto:{AppInfo.AuthorEmail}");
+
+    private void BtnOpenWebsite_Click(object sender, RoutedEventArgs e) =>
+        OpenUrl(AppInfo.AuthorWebsiteUrl);
+
+    private void BtnOpenGitHub_Click(object sender, RoutedEventArgs e) =>
+        OpenUrl(AppInfo.GitHubRepoUrl);
+
+    private void QrCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+        OpenUrl(AppInfo.AuthorWebsiteUrl);
 
     private static bool IsStartupEnabled()
     {

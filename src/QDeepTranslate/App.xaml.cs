@@ -29,10 +29,14 @@ public partial class App : Wpf.Application
     private FloatingIconWindow? _floatingIcon;
     private TranslationPopupWindow? _popup;
     private SettingsWindow? _settingsWindow;
+    private Forms.ToolStripMenuItem? _quickTranslateMenuItem;
     private Forms.ToolStripMenuItem? _mouseIconToggleItem;
     private Forms.ToolStripMenuItem? _secondLayerToggleItem;
     private Forms.ToolStripMenuItem? _ocrMenuItem;
     private Forms.ToolStripMenuItem? _writeMenuItem;
+    private Forms.ToolStripMenuItem? _settingsMenuItem;
+    private Forms.ToolStripMenuItem? _aboutMenuItem;
+    private Forms.ToolStripMenuItem? _exitMenuItem;
     private CancellationTokenSource? _visionOcrCts;
     private bool _ocrActive;
     private bool _suppressTrayToggleEvent;
@@ -64,16 +68,18 @@ public partial class App : Wpf.Application
             return;
         }
 
+        _settings = new SettingsService();
+        LocalizationService.ApplyLanguage(_settings.Current.UiLanguage);
+
         _singleInstanceMutex = new Mutex(true, @"Local\QDeepTranslate_SingleInstance_v1", out bool isNew);
         if (!isNew)
         {
-            Wpf.MessageBox.Show("QDeepTranslate đang chạy dưới khay hệ thống (System Tray).", "QDeepTranslate",
+            Wpf.MessageBox.Show(LocalizationService.Get("app.already_running"), Models.AppInfo.AppName,
                 MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown(0);
             return;
         }
 
-        _settings = new SettingsService();
         _glossary = new GlossaryService(preferredFileName: _settings.Current.GlossaryFileName);
         _orchestrator = new TranslationOrchestrator(_settings, _glossary);
         _windowsOcr = new WindowsOcrService();
@@ -103,21 +109,22 @@ public partial class App : Wpf.Application
         _settings.SettingsChanged += (_, updated) =>
         {
             _hooks?.UpdateSettings(updated);
+            LocalizationService.ApplyLanguage(updated.UiLanguage);
             _suppressTrayToggleEvent = true;
             if (_mouseIconToggleItem != null)
                 _mouseIconToggleItem.Checked = updated.EnableMouseSelectionIcon;
             if (_secondLayerToggleItem != null)
-            {
                 _secondLayerToggleItem.Checked = updated.EnableSecondTranslationLayer;
-                _secondLayerToggleItem.Text = $"Bật lớp dịch thứ 2 ({updated.SecondLayerTargetLanguage.ToUpperInvariant()})";
-            }
             _suppressTrayToggleEvent = false;
-            if (_ocrMenuItem != null)
-                _ocrMenuItem.Text = $"Chụp màn hình OCR ({updated.OcrHotkey})";
-            if (_writeMenuItem != null)
-                _writeMenuItem.Text = $"Viết lại câu - Write ({updated.RewriteHotkey})";
+            RefreshTrayLocalization();
             if (_trayIcon != null)
                 _trayIcon.Text = $"{Models.AppInfo.AppName} ({updated.DoubleTapHotkey})";
+        };
+
+        LocalizationService.LanguageChanged += (_, _) =>
+        {
+            if (!Dispatcher.HasShutdownStarted)
+                Dispatcher.Invoke(RefreshTrayLocalization);
         };
 
         InitializeTrayIcon();
@@ -131,6 +138,7 @@ public partial class App : Wpf.Application
         try
         {
             var settings = new SettingsService();
+            LocalizationService.ApplyLanguage(settings.Current.UiLanguage);
             using var glossary = new GlossaryService(preferredFileName: settings.Current.GlossaryFileName, watchForChanges: false);
             var ocr = new WindowsOcrService();
             var ocrLangs = ocr.GetAvailableLanguages();
@@ -160,18 +168,18 @@ public partial class App : Wpf.Application
         _trayDrawingIcon = CreateVectorTrayIcon();
         var menu = new Forms.ContextMenuStrip();
 
-        var quickItem = new Forms.ToolStripMenuItem("Dịch nhanh (mở hộp nhập)");
-        quickItem.Click += async (_, _) => await OpenManualTranslateAsync();
+        _quickTranslateMenuItem = new Forms.ToolStripMenuItem();
+        _quickTranslateMenuItem.Click += async (_, _) => await OpenManualTranslateAsync();
 
-        _ocrMenuItem = new Forms.ToolStripMenuItem($"Chụp màn hình OCR ({_settings!.Current.OcrHotkey})");
+        _ocrMenuItem = new Forms.ToolStripMenuItem();
         _ocrMenuItem.Click += async (_, _) => await HandleOcrAsync();
 
-        _writeMenuItem = new Forms.ToolStripMenuItem($"Viết lại câu - Write ({_settings.Current.RewriteHotkey})");
+        _writeMenuItem = new Forms.ToolStripMenuItem();
         _writeMenuItem.Click += async (_, _) => await HandleRewriteHotkeyAsync();
 
-        _mouseIconToggleItem = new Forms.ToolStripMenuItem("Bật icon nổi khi bôi đen")
+        _mouseIconToggleItem = new Forms.ToolStripMenuItem
         {
-            Checked = _settings.Current.EnableMouseSelectionIcon,
+            Checked = _settings!.Current.EnableMouseSelectionIcon,
             CheckOnClick = true
         };
         _mouseIconToggleItem.CheckedChanged += (_, _) =>
@@ -181,8 +189,7 @@ public partial class App : Wpf.Application
             _settings.Save(_settings.Current);
         };
 
-        _secondLayerToggleItem = new Forms.ToolStripMenuItem(
-            $"Bật lớp dịch thứ 2 ({_settings.Current.SecondLayerTargetLanguage.ToUpperInvariant()})")
+        _secondLayerToggleItem = new Forms.ToolStripMenuItem
         {
             Checked = _settings.Current.EnableSecondTranslationLayer,
             CheckOnClick = true
@@ -194,25 +201,27 @@ public partial class App : Wpf.Application
             _settings.Save(_settings.Current);
         };
 
-        var settingsItem = new Forms.ToolStripMenuItem("Cài đặt...");
-        settingsItem.Click += (_, _) => OpenSettings();
+        _settingsMenuItem = new Forms.ToolStripMenuItem();
+        _settingsMenuItem.Click += (_, _) => OpenSettings();
 
-        var aboutItem = new Forms.ToolStripMenuItem("Thông tin & Cập nhật...");
-        aboutItem.Click += (_, _) => OpenSettings(initialTab: 4);
+        _aboutMenuItem = new Forms.ToolStripMenuItem();
+        _aboutMenuItem.Click += (_, _) => OpenSettings(initialTab: 4);
 
-        var exitItem = new Forms.ToolStripMenuItem("Thoát");
-        exitItem.Click += (_, _) => ExitApplication();
+        _exitMenuItem = new Forms.ToolStripMenuItem();
+        _exitMenuItem.Click += (_, _) => ExitApplication();
 
-        menu.Items.Add(quickItem);
+        menu.Items.Add(_quickTranslateMenuItem);
         menu.Items.Add(_ocrMenuItem);
         menu.Items.Add(_writeMenuItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(_mouseIconToggleItem);
         menu.Items.Add(_secondLayerToggleItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(settingsItem);
-        menu.Items.Add(aboutItem);
-        menu.Items.Add(exitItem);
+        menu.Items.Add(_settingsMenuItem);
+        menu.Items.Add(_aboutMenuItem);
+        menu.Items.Add(_exitMenuItem);
+
+        RefreshTrayLocalization();
 
         _trayIcon = new Forms.NotifyIcon
         {
@@ -223,6 +232,28 @@ public partial class App : Wpf.Application
         };
 
         _trayIcon.DoubleClick += async (_, _) => await OpenManualTranslateAsync();
+    }
+
+    private void RefreshTrayLocalization()
+    {
+        if (_settings == null) return;
+
+        if (_quickTranslateMenuItem != null)
+            _quickTranslateMenuItem.Text = LocalizationService.EscapeWinFormsMnemonic(LocalizationService.Get("tray.quick_translate"));
+        if (_ocrMenuItem != null)
+            _ocrMenuItem.Text = LocalizationService.EscapeWinFormsMnemonic(LocalizationService.Format("tray.ocr", _settings.Current.OcrHotkey));
+        if (_writeMenuItem != null)
+            _writeMenuItem.Text = LocalizationService.EscapeWinFormsMnemonic(LocalizationService.Format("tray.write", _settings.Current.RewriteHotkey));
+        if (_mouseIconToggleItem != null)
+            _mouseIconToggleItem.Text = LocalizationService.EscapeWinFormsMnemonic(LocalizationService.Get("tray.mouse_icon"));
+        if (_secondLayerToggleItem != null)
+            _secondLayerToggleItem.Text = LocalizationService.EscapeWinFormsMnemonic(LocalizationService.Get("tray.second_layer"));
+        if (_settingsMenuItem != null)
+            _settingsMenuItem.Text = LocalizationService.EscapeWinFormsMnemonic(LocalizationService.Get("tray.settings"));
+        if (_aboutMenuItem != null)
+            _aboutMenuItem.Text = LocalizationService.EscapeWinFormsMnemonic(LocalizationService.Get("tray.about"));
+        if (_exitMenuItem != null)
+            _exitMenuItem.Text = LocalizationService.EscapeWinFormsMnemonic(LocalizationService.Get("tray.exit"));
     }
 
     private void HandleMouseSelected(PhysicalPoint pt)
@@ -347,7 +378,7 @@ public partial class App : Wpf.Application
 
             if (!ocrRes.Success || string.IsNullOrWhiteSpace(ocrRes.Text))
             {
-                string msg = ocrRes.ErrorMessage ?? "Không nhận diện được chữ trong vùng đã chọn. Hãy thử chế độ AI Vision.";
+                string msg = ocrRes.ErrorMessage ?? LocalizationService.Get("ocr.empty_result");
                 _popup.ShowPrecomputedResult(
                     "[OCR]",
                     new Models.TranslationResult { Success = false, ErrorMessage = msg, EngineUsed = "OCR" },
@@ -372,7 +403,7 @@ public partial class App : Wpf.Application
         var ct = _visionOcrCts.Token;
 
         byte[] pngBytes = ScreenCaptureService.BitmapToPngBytes(bmp);
-        _popup.ShowLoadingState("[AI Vision OCR]", "Đang đọc ảnh & dịch bằng AI Vision...", anchorPoint);
+        _popup.ShowLoadingState("[AI Vision OCR]", LocalizationService.Get("ocr.vision_loading"), anchorPoint);
 
         try
         {
@@ -431,8 +462,8 @@ public partial class App : Wpf.Application
             {
                 _trayIcon?.ShowBalloonTip(
                     4000,
-                    "QDeepTranslate — Có bản mới!",
-                    $"Đã có phiên bản v{res.LatestVersion}. Chuột phải icon → Thông tin & Cập nhật để nâng cấp.",
+                    LocalizationService.Get("app.update_balloon_title"),
+                    LocalizationService.Format("app.update_balloon_body", res.LatestVersion),
                     Forms.ToolTipIcon.Info);
             }
         }

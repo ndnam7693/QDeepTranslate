@@ -32,7 +32,8 @@ public sealed class DeepLEngine : ITranslationEngine
                 Success = false,
                 EngineUsed = Name,
                 TargetLanguage = request.TargetLanguage,
-                ErrorMessage = "Chưa nhập DeepL API Key trong Cài đặt."
+                RequiresApiKeySetup = true,
+                ErrorMessage = LocalizationService.Get("err.deepl.missing_key")
             };
         }
 
@@ -79,7 +80,7 @@ public sealed class DeepLEngine : ITranslationEngine
             if (!resp.IsSuccessStatusCode)
             {
                 string detail = (int)resp.StatusCode == 400 && json.Contains("target_lang", StringComparison.OrdinalIgnoreCase)
-                    ? $"DeepL chưa hỗ trợ mã ngôn ngữ đích '{targetLang}' trên gói hiện tại."
+                    ? LocalizationService.Format("err.deepl.unsupported_target", targetLang)
                     : $"DeepL HTTP {(int)resp.StatusCode}: {ExtractErrorMessage(json)}";
 
                 return new TranslationResult
@@ -115,7 +116,7 @@ public sealed class DeepLEngine : ITranslationEngine
                 Success = false,
                 EngineUsed = Name,
                 TargetLanguage = request.TargetLanguage,
-                ErrorMessage = $"Lỗi DeepL: {ex.Message}"
+                ErrorMessage = LocalizationService.Format("err.deepl.api", ex.Message)
             };
         }
     }

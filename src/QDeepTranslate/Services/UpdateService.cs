@@ -53,7 +53,7 @@ public static class UpdateService
                 DownloadUrl: null,
                 AssetSizeBytes: 0,
                 ReleasePageUrl: null,
-                Message: "Chưa gắn GitHub Repo phát hành trong bản test nội bộ này. Xem HUONG_DAN_PHAT_HANH_GITHUB.txt để gắn Repo.");
+                Message: LocalizationService.Get("update.no_repo"));
         }
 
         string url = $"https://api.github.com/repos/{repo}/releases/latest";
@@ -71,7 +71,7 @@ public static class UpdateService
                     DownloadUrl: null,
                     AssetSizeBytes: 0,
                     ReleasePageUrl: $"https://github.com/{repo}/releases",
-                    Message: "Chưa có bản Release nào được đăng trên GitHub Repo này.");
+                    Message: LocalizationService.Get("update.no_release"));
             }
 
             if (!resp.IsSuccessStatusCode)
@@ -85,7 +85,7 @@ public static class UpdateService
                     DownloadUrl: null,
                     AssetSizeBytes: 0,
                     ReleasePageUrl: $"https://github.com/{repo}/releases",
-                    Message: $"Không kiểm tra được cập nhật (GitHub HTTP {(int)resp.StatusCode}).");
+                    Message: LocalizationService.Format("update.http_err", (int)resp.StatusCode));
             }
 
             var json = await resp.Content.ReadAsStringAsync(ct);
@@ -102,7 +102,7 @@ public static class UpdateService
                 DownloadUrl: null,
                 AssetSizeBytes: 0,
                 ReleasePageUrl: null,
-                Message: $"Lỗi kết nối kiểm tra cập nhật: {ex.Message}");
+                Message: LocalizationService.Format("update.net_err", ex.Message));
         }
     }
 
@@ -146,8 +146,8 @@ public static class UpdateService
 
         bool hasUpdate = IsNewerVersion(currentVersion, tagName);
         string message = hasUpdate
-            ? $"Đã có bản mới v{latestClean} (bạn đang dùng v{currentVersion})."
-            : $"Bạn đang dùng phiên bản mới nhất (v{currentVersion}).";
+            ? LocalizationService.Format("update.available", latestClean, currentVersion)
+            : LocalizationService.Format("update.up_to_date", currentVersion);
 
         return new UpdateCheckResult(
             Success: true,
@@ -195,7 +195,7 @@ public static class UpdateService
     {
         string? currentExe = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(currentExe) || !File.Exists(currentExe))
-            return (false, "Không xác định được đường dẫn file .exe hiện tại.");
+            return (false, LocalizationService.Get("update.no_exe_path"));
 
         string tempExe = Path.Combine(Path.GetTempPath(), $"QDeepTranslate_Update_{Guid.NewGuid():N}.exe");
         string tempCmd = Path.Combine(Path.GetTempPath(), $"QDeepTranslate_ApplyUpdate_{Guid.NewGuid():N}.cmd");
@@ -207,7 +207,7 @@ public static class UpdateService
 
             using var resp = await dlClient.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!resp.IsSuccessStatusCode)
-                return (false, $"Tải bản cập nhật thất bại (HTTP {(int)resp.StatusCode}).");
+                return (false, LocalizationService.Format("update.download_http_err", (int)resp.StatusCode));
 
             long? totalBytes = resp.Content.Headers.ContentLength;
             await using (var srcStream = await resp.Content.ReadAsStreamAsync(ct))
@@ -232,7 +232,7 @@ public static class UpdateService
             if (!fi.Exists || fi.Length < 500_000)
             {
                 try { File.Delete(tempExe); } catch { }
-                return (false, "File tải về không hợp lệ (kích thước quá nhỏ).");
+                return (false, LocalizationService.Get("update.invalid_file"));
             }
 
             progress?.Report(100);
@@ -253,12 +253,12 @@ public static class UpdateService
             Process.Start(psi);
 
             shutdownApp();
-            return (true, "Đang cài đặt bản mới và khởi động lại...");
+            return (true, LocalizationService.Get("update.installing"));
         }
         catch (Exception ex)
         {
             try { if (File.Exists(tempExe)) File.Delete(tempExe); } catch { }
-            return (false, $"Lỗi cập nhật: {ex.Message}");
+            return (false, LocalizationService.Format("update.failed", ex.Message));
         }
     }
 

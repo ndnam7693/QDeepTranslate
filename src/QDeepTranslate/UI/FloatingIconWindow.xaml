@@ -17,7 +17,7 @@
             BorderBrush="#CBD5E1"
             BorderThickness="1"
             Cursor="Hand"
-            ToolTip="Dịch đoạn đã chọn"
+            ToolTip="{DynamicResource Loc.floating.tooltip}"
             MouseEnter="BadgeBorder_MouseEnter"
             MouseLeave="BadgeBorder_MouseLeave"
             MouseLeftButtonDown="BadgeBorder_MouseLeftButtonDown">

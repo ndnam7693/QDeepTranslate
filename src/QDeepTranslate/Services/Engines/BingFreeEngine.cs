@@ -99,7 +99,7 @@ public sealed class BingFreeEngine : ITranslationEngine
                 Success = false,
                 EngineUsed = Name,
                 TargetLanguage = request.TargetLanguage,
-                ErrorMessage = "Không thể kết nối Bing Translate."
+                ErrorMessage = LocalizationService.Get("err.bing.connect")
             };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -113,7 +113,7 @@ public sealed class BingFreeEngine : ITranslationEngine
                 Success = false,
                 EngineUsed = Name,
                 TargetLanguage = request.TargetLanguage,
-                ErrorMessage = $"Lỗi Bing Translate: {ex.Message}"
+                ErrorMessage = LocalizationService.Format("err.bing.api", ex.Message)
             };
         }
     }

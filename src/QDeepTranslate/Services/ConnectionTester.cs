@@ -21,7 +21,7 @@ public static class ConnectionTester
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
-            return new ConnectionTestResult(false, "Chưa nhập Gemini API Key.");
+            return new ConnectionTestResult(false, LocalizationService.Get("conn.gemini.missing_key"));
 
         string cleanKey = apiKey.Trim();
         string requested = string.IsNullOrWhiteSpace(model) ? "auto" : model.Trim();
@@ -90,17 +90,17 @@ public static class ConnectionTester
                         sw.Stop();
                         bool autoSwitched = !string.Equals(requested, candidate, StringComparison.OrdinalIgnoreCase);
                         string msg = autoSwitched
-                            ? $"OK ({sw.ElapsedMilliseconds} ms) — Tự chọn model khả dụng: {candidate}"
-                            : $"OK ({sw.ElapsedMilliseconds} ms) — Sẵn sàng dùng Gemini ({candidate})";
+                            ? LocalizationService.Format("conn.gemini.ok_auto", sw.ElapsedMilliseconds, candidate)
+                            : LocalizationService.Format("conn.gemini.ok", sw.ElapsedMilliseconds, candidate);
                         return new ConnectionTestResult(true, msg, candidate);
                     }
 
                     string rawErr = await resp.Content.ReadAsStringAsync(attemptCts.Token);
                     if (lastCode is 401 or 403 || (lastCode == 400 && rawErr.Contains("API_KEY_INVALID", StringComparison.OrdinalIgnoreCase)))
-                        return new ConnectionTestResult(false, $"API Key không hợp lệ hoặc bị từ chối (HTTP {lastCode}).");
+                        return new ConnectionTestResult(false, LocalizationService.Format("conn.gemini.invalid_key", lastCode));
 
                     if (lastCode == 429)
-                        return new ConnectionTestResult(false, "Vượt giới hạn tạm thời (HTTP 429). Key đúng, thử lại sau ít phút.");
+                        return new ConnectionTestResult(false, LocalizationService.Get("conn.gemini.rate_limit"));
 
                     bool modelUnavailable = lastCode is 404 or 500 or 503 ||
                         (lastCode == 400 && (rawErr.Contains("not found", StringComparison.OrdinalIgnoreCase) ||
@@ -119,16 +119,16 @@ public static class ConnectionTester
                     }
                     else if (!modelUnavailable)
                     {
-                        return new ConnectionTestResult(false, $"Lỗi HTTP {lastCode}.");
+                        return new ConnectionTestResult(false, LocalizationService.Format("conn.gemini.http_err", lastCode));
                     }
                 }
             }
 
-            return new ConnectionTestResult(false, $"Không tìm thấy model khả dụng (HTTP {lastCode}).");
+            return new ConnectionTestResult(false, LocalizationService.Format("conn.gemini.no_model", lastCode));
         }
         catch (Exception ex)
         {
-            return new ConnectionTestResult(false, $"Lỗi kết nối: {ex.Message}");
+            return new ConnectionTestResult(false, LocalizationService.Format("conn.network_err", ex.Message));
         }
     }
 
@@ -137,7 +137,7 @@ public static class ConnectionTester
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
-            return new ConnectionTestResult(false, "Chưa nhập DeepL API Key.");
+            return new ConnectionTestResult(false, LocalizationService.Get("conn.deepl.missing_key"));
 
         string cleanKey = apiKey.Trim();
         string url = cleanKey.EndsWith(":fx", StringComparison.OrdinalIgnoreCase)
@@ -157,8 +157,8 @@ public static class ConnectionTester
             {
                 int code = (int)resp.StatusCode;
                 return code is 401 or 403
-                    ? new ConnectionTestResult(false, $"DeepL API Key không hợp lệ (HTTP {code}).")
-                    : new ConnectionTestResult(false, $"Lỗi DeepL HTTP {code}.");
+                    ? new ConnectionTestResult(false, LocalizationService.Format("conn.deepl.invalid_key", code))
+                    : new ConnectionTestResult(false, LocalizationService.Format("conn.deepl.http_err", code));
             }
 
             var json = await resp.Content.ReadAsStringAsync(ct);
@@ -166,11 +166,11 @@ public static class ConnectionTester
             long count = doc.RootElement.TryGetProperty("character_count", out var c) ? c.GetInt64() : 0;
             long limit = doc.RootElement.TryGetProperty("character_limit", out var l) ? l.GetInt64() : 0;
 
-            return new ConnectionTestResult(true, $"OK ({sw.ElapsedMilliseconds} ms) — Đã dùng {count:N0} / {limit:N0} ký tự");
+            return new ConnectionTestResult(true, LocalizationService.Format("conn.deepl.ok", sw.ElapsedMilliseconds, count.ToString("N0"), limit.ToString("N0")));
         }
         catch (Exception ex)
         {
-            return new ConnectionTestResult(false, $"Lỗi kết nối: {ex.Message}");
+            return new ConnectionTestResult(false, LocalizationService.Format("conn.network_err", ex.Message));
         }
     }
 
@@ -180,7 +180,7 @@ public static class ConnectionTester
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
-            return new ConnectionTestResult(false, "Chưa nhập OpenAI API Key.");
+            return new ConnectionTestResult(false, LocalizationService.Get("conn.openai.missing_key"));
 
         string cleanBase = string.IsNullOrWhiteSpace(baseUrl)
             ? "https://api.openai.com/v1"
@@ -196,16 +196,16 @@ public static class ConnectionTester
             sw.Stop();
 
             if (resp.IsSuccessStatusCode)
-                return new ConnectionTestResult(true, $"OK ({sw.ElapsedMilliseconds} ms) — Đã xác thực OpenAI API");
+                return new ConnectionTestResult(true, LocalizationService.Format("conn.openai.ok", sw.ElapsedMilliseconds));
 
             int code = (int)resp.StatusCode;
             return code is 401 or 403
-                ? new ConnectionTestResult(false, $"OpenAI API Key không hợp lệ (HTTP {code}).")
-                : new ConnectionTestResult(false, $"Lỗi OpenAI HTTP {code}.");
+                ? new ConnectionTestResult(false, LocalizationService.Format("conn.openai.invalid_key", code))
+                : new ConnectionTestResult(false, LocalizationService.Format("conn.openai.http_err", code));
         }
         catch (Exception ex)
         {
-            return new ConnectionTestResult(false, $"Lỗi kết nối: {ex.Message}");
+            return new ConnectionTestResult(false, LocalizationService.Format("conn.network_err", ex.Message));
         }
     }
 }

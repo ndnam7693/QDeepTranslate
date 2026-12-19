@@ -102,7 +102,7 @@ public sealed class GoogleFreeEngine : ITranslationEngine
                 Success = false,
                 EngineUsed = Name,
                 TargetLanguage = request.TargetLanguage,
-                ErrorMessage = $"Lỗi Google Translate: {ex.Message}"
+                ErrorMessage = LocalizationService.Format("err.google.api", ex.Message)
             };
         }
     }

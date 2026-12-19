@@ -43,6 +43,7 @@ public sealed class AppSettings
     public string WindowsOcrLanguage { get; set; } = "auto"; // auto | en-US | ja
 
     // UI & Glossary
+    public string UiLanguage { get; set; } = "vi"; // vi | en | ja
     public string Theme { get; set; } = "Light"; // Light | Dark
     public bool ShowSourcePreview { get; set; } = true;
     public bool EnableWheelZoomOnPopup { get; set; } = false;

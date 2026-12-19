@@ -314,7 +314,10 @@ public sealed class AiLlmEngine : ITranslationEngine
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {
                     statusCode = 408;
-                    rawError = $"Model '{model}' phản hồi quá {perAttemptTimeout.TotalSeconds:0.#}s (timeout).";
+                    rawError = LocalizationService.Format(
+                        "err.gemini.attempt_timeout",
+                        model,
+                        perAttemptTimeout.TotalSeconds.ToString("0.#"));
                 }
 
                 if (okResult != null)
@@ -350,7 +353,7 @@ public sealed class AiLlmEngine : ITranslationEngine
                     break;
 
                 if (i == 0)
-                    onStatus?.Invoke($"Model {model} bận/chậm, đang thử model dự phòng...");
+                    onStatus?.Invoke(LocalizationService.Format("err.gemini.fallback_status", model));
 
                 if (!expandedFallback)
                 {
@@ -369,7 +372,7 @@ public sealed class AiLlmEngine : ITranslationEngine
                 Success = false,
                 EngineUsed = "AI (Gemini)",
                 TargetLanguage = targetLang,
-                ErrorMessage = "Không tìm thấy model Gemini khả dụng cho API Key này."
+                ErrorMessage = LocalizationService.Get("err.gemini.no_model")
             };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -383,7 +386,7 @@ public sealed class AiLlmEngine : ITranslationEngine
                 Success = false,
                 EngineUsed = "AI (Gemini)",
                 TargetLanguage = targetLang,
-                ErrorMessage = $"Gemini phản hồi quá {totalTimeout.TotalSeconds:0}s (timeout). Hãy thử lại."
+                ErrorMessage = LocalizationService.Format("err.gemini.total_timeout", totalTimeout.TotalSeconds.ToString("0"))
             };
         }
         catch (Exception ex)
@@ -393,7 +396,7 @@ public sealed class AiLlmEngine : ITranslationEngine
                 Success = false,
                 EngineUsed = "AI (Gemini)",
                 TargetLanguage = targetLang,
-                ErrorMessage = $"Lỗi Gemini API: {ex.Message}"
+                ErrorMessage = LocalizationService.Format("err.gemini.api", ex.Message)
             };
         }
     }
@@ -419,7 +422,7 @@ public sealed class AiLlmEngine : ITranslationEngine
             candArr.ValueKind != JsonValueKind.Array ||
             candArr.GetArrayLength() == 0)
         {
-            return (null, 422, "Gemini không trả về kết quả (có thể bị giới hạn an toàn hoặc rỗng).");
+            return (null, 422, LocalizationService.Get("err.gemini.safety_or_empty"));
         }
 
         var firstCand = candArr[0];
@@ -427,7 +430,7 @@ public sealed class AiLlmEngine : ITranslationEngine
             !contentEl.TryGetProperty("parts", out var parts) ||
             parts.ValueKind != JsonValueKind.Array)
         {
-            return (null, 422, "Gemini trả về phản hồi rỗng.");
+            return (null, 422, LocalizationService.Get("err.gemini.empty_response"));
         }
 
         var sb = new StringBuilder();
@@ -441,7 +444,7 @@ public sealed class AiLlmEngine : ITranslationEngine
 
         string text = sb.ToString().Trim();
         if (string.IsNullOrWhiteSpace(text))
-            return (null, 422, "Gemini trả về nội dung rỗng.");
+            return (null, 422, LocalizationService.Get("err.gemini.empty_content"));
 
         var ok = new TranslationResult
         {
@@ -592,7 +595,7 @@ public sealed class AiLlmEngine : ITranslationEngine
                 Success = false,
                 EngineUsed = "AI (OpenAI)",
                 TargetLanguage = targetLang,
-                ErrorMessage = $"Lỗi OpenAI API: {ex.Message}"
+                ErrorMessage = LocalizationService.Format("err.openai.api", ex.Message)
             };
         }
     }
@@ -746,7 +749,8 @@ public sealed class AiLlmEngine : ITranslationEngine
         Success = false,
         EngineUsed = "AI",
         TargetLanguage = targetLang,
-        ErrorMessage = "Chưa nhập Gemini hoặc OpenAI API Key trong Cài đặt."
+        RequiresApiKeySetup = true,
+        ErrorMessage = LocalizationService.Get("err.ai.missing_key")
     };
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];

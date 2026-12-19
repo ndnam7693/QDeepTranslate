@@ -28,7 +28,9 @@ public static class UiQcRenderer
 
         try
         {
+            LocalizationService.ApplyLanguage("vi");
             var settings = new SettingsService(tempConfigDir);
+            settings.Current.UiLanguage = "vi";
             using var glossary = new GlossaryService(tempConfigDir, "glossary.xlsx", watchForChanges: false);
             var orchestrator = new TranslationOrchestrator(settings, glossary);
             var ocrService = new WindowsOcrService();
@@ -95,7 +97,8 @@ public static class UiQcRenderer
                         EngineUsed = "AI",
                         DetectedSourceLanguage = "en",
                         TargetLanguage = "vi",
-                        ErrorMessage = "Chưa nhập Gemini hoặc OpenAI API Key trong Cài đặt.",
+                        RequiresApiKeySetup = true,
+                        ErrorMessage = LocalizationService.Get("err.ai.missing_key"),
                         MatchedGlossary = matched
                     });
                 RenderAndRecord(popup, Path.Combine(outputDirectory, "03_Popup_Dark_MissingKey.png"), dpi, "#020617", manifestLines);
@@ -115,7 +118,7 @@ public static class UiQcRenderer
                 var win = new SettingsWindow(settings, glossary, ocrService);
                 win.SelectTab(tab);
                 if (tab == 1)
-                    win.SetQcDemoStatus("OK (218 ms) — Tự chọn model tốt nhất của tài khoản: gemini-flash-lite-latest");
+                    win.SetQcDemoStatus(LocalizationService.Get("qc.demo.gemini_status"));
                 else if (tab == 4)
                     win.SetQcDemoUpdateState();
 
@@ -246,6 +249,107 @@ public static class UiQcRenderer
                 RenderAndRecord(dualDark, Path.Combine(outputDirectory, "14_Popup_DualLayer_Dark.png"), dpi, "#020617", manifestLines);
             }
 
+            // 15. Dual-Layer Popup Light (English UI)
+            {
+                settings.Current.UiLanguage = "en";
+                LocalizationService.ApplyLanguage("en");
+                settings.Current.Theme = "Light";
+                var dualEn = new TranslationPopupWindow(orchestrator, settings, clipboard);
+                var src = "Verify Air Handling Unit (AHU) capacity, Chiller supply temperature 7°C, and cleanroom Pressure Differential 15 Pa.";
+                var matched = glossary.FindMatches(src);
+                dualEn.LoadQcDemoState(
+                    isWriteMode: false,
+                    showDiff: false,
+                    sourceText: src,
+                    result: new TranslationResult
+                    {
+                        Success = true,
+                        EngineUsed = "Google",
+                        DetectedSourceLanguage = "en",
+                        TargetLanguage = "vi",
+                        TranslatedText = "Kiểm tra công suất Bộ xử lý không khí (AHU), nhiệt độ nước cấp Chiller 7°C và Chênh lệch áp suất phòng sạch 15 Pa.",
+                        MatchedGlossary = matched
+                    },
+                    secondLayerResult: new TranslationResult
+                    {
+                        Success = true,
+                        EngineUsed = "Google",
+                        DetectedSourceLanguage = "en",
+                        TargetLanguage = "ja",
+                        TranslatedText = "エアハンドリングユニット（AHU）の能力、チラーの往水温度7°C、およびクリーンルームの差圧15 Paを確認してください。"
+                    },
+                    forceSecondLayerVisible: true);
+                RenderAndRecord(dualEn, Path.Combine(outputDirectory, "15_Popup_DualLayer_EN.png"), dpi, "#E2E8F0", manifestLines);
+            }
+
+            // 16. Write Mode Popup Dark (Japanese UI)
+            {
+                settings.Current.UiLanguage = "ja";
+                LocalizationService.ApplyLanguage("ja");
+                settings.Current.Theme = "Dark";
+                var writeJa = new TranslationPopupWindow(orchestrator, settings, clipboard);
+                var src = "Check supply fan capacity and static pressure before handover.";
+                writeJa.LoadQcDemoState(
+                    isWriteMode: true,
+                    showDiff: true,
+                    sourceText: src,
+                    writeStyle: RewriteStyle.Technical,
+                    result: new TranslationResult
+                    {
+                        Success = true,
+                        EngineUsed = "Write",
+                        DetectedSourceLanguage = "en",
+                        TargetLanguage = "en",
+                        TranslatedText = "Verify supply fan airflow capacity and external static pressure prior to commissioning handover."
+                    });
+                RenderAndRecord(writeJa, Path.Combine(outputDirectory, "16_Popup_Write_JA.png"), dpi, "#020617", manifestLines);
+            }
+
+            // 17-18. Settings Tab 4 & Tab 5 (English UI, Light)
+            {
+                settings.Current.UiLanguage = "en";
+                LocalizationService.ApplyLanguage("en");
+                settings.Current.Theme = "Light";
+                settings.Current.EnableSecondTranslationLayer = true;
+
+                var tab4En = new SettingsWindow(settings, glossary, ocrService);
+                tab4En.SelectTab(3);
+                RenderAndRecord(tab4En, Path.Combine(outputDirectory, "17_Settings_Tab4_EN.png"), dpi, "#F8FAFC", manifestLines);
+
+                var tab5En = new SettingsWindow(settings, glossary, ocrService);
+                tab5En.SelectTab(4);
+                tab5En.SetQcDemoUpdateState();
+                RenderAndRecord(tab5En, Path.Combine(outputDirectory, "18_Settings_Tab5_EN.png"), dpi, "#F8FAFC", manifestLines);
+            }
+
+            // 19-20. Settings Tab 4 Dark & Tab 5 Light (Japanese UI)
+            {
+                settings.Current.UiLanguage = "ja";
+                LocalizationService.ApplyLanguage("ja");
+                settings.Current.EnableSecondTranslationLayer = true;
+
+                settings.Current.Theme = "Dark";
+                var tab4Ja = new SettingsWindow(settings, glossary, ocrService);
+                tab4Ja.SelectTab(3);
+                RenderAndRecord(tab4Ja, Path.Combine(outputDirectory, "19_Settings_Tab4_JA.png"), dpi, "#0F172A", manifestLines);
+
+                settings.Current.Theme = "Light";
+                var tab5Ja = new SettingsWindow(settings, glossary, ocrService);
+                tab5Ja.SelectTab(4);
+                tab5Ja.SetQcDemoUpdateState();
+                RenderAndRecord(tab5Ja, Path.Combine(outputDirectory, "20_Settings_Tab5_JA.png"), dpi, "#F8FAFC", manifestLines);
+            }
+
+            // 21. Settings Tab 5 Dark (Vietnamese UI, idle state)
+            {
+                settings.Current.UiLanguage = "vi";
+                LocalizationService.ApplyLanguage("vi");
+                settings.Current.Theme = "Dark";
+                var tab5Dark = new SettingsWindow(settings, glossary, ocrService);
+                tab5Dark.SelectTab(4);
+                RenderAndRecord(tab5Dark, Path.Combine(outputDirectory, "21_Settings_Tab5_Dark.png"), dpi, "#0F172A", manifestLines);
+            }
+
             File.WriteAllLines(Path.Combine(outputDirectory, "qc_manifest.txt"), manifestLines);
             Console.WriteLine(string.Join(Environment.NewLine, manifestLines));
             return 0;
@@ -257,6 +361,7 @@ public static class UiQcRenderer
         }
         finally
         {
+            LocalizationService.ApplyLanguage("vi");
             try { Directory.Delete(tempConfigDir, recursive: true); } catch { }
         }
     }

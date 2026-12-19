@@ -44,6 +44,7 @@ public sealed class SettingsService
                     var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
                     if (loaded != null)
                     {
+                        loaded.UiLanguage = LocalizationService.NormalizeLanguageCode(loaded.UiLanguage);
                         Current = loaded;
                         return Current;
                     }
@@ -55,6 +56,7 @@ public sealed class SettingsService
             }
 
             Current = new AppSettings();
+            Current.UiLanguage = LocalizationService.NormalizeLanguageCode(Current.UiLanguage);
             SaveInternal(Current);
             return Current;
         }
@@ -64,6 +66,7 @@ public sealed class SettingsService
     {
         lock (_sync)
         {
+            settings.UiLanguage = LocalizationService.NormalizeLanguageCode(settings.UiLanguage);
             Current = settings;
             SaveInternal(settings);
         }

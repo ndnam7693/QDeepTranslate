@@ -63,6 +63,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(defaults.EnableSecondTranslationLayer);
         Assert.Equal("ja", defaults.SecondLayerTargetLanguage);
         Assert.False(defaults.EnableWheelZoomOnPopup);
+        Assert.Equal("vi", defaults.UiLanguage);
 
         // Simulate legacy v1.0.2 settings.json without the new properties
         var svc = new SettingsService(_tempDir);
@@ -80,17 +81,41 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(legacyLoaded.Current.EnableSecondTranslationLayer);
         Assert.Equal("ja", legacyLoaded.Current.SecondLayerTargetLanguage);
         Assert.False(legacyLoaded.Current.EnableWheelZoomOnPopup);
+        Assert.Equal("vi", legacyLoaded.Current.UiLanguage);
 
-        // Save and reload enabled values
+        // Save and reload enabled values without altering translation routing
         legacyLoaded.Current.EnableSecondTranslationLayer = true;
         legacyLoaded.Current.SecondLayerTargetLanguage = "en";
         legacyLoaded.Current.EnableWheelZoomOnPopup = true;
+        legacyLoaded.Current.UiLanguage = "ja";
         legacyLoaded.Save(legacyLoaded.Current);
 
         var reloaded = new SettingsService(_tempDir);
         Assert.True(reloaded.Current.EnableSecondTranslationLayer);
         Assert.Equal("en", reloaded.Current.SecondLayerTargetLanguage);
         Assert.True(reloaded.Current.EnableWheelZoomOnPopup);
+        Assert.Equal("ja", reloaded.Current.UiLanguage);
+        Assert.Equal("vi", reloaded.Current.PrimaryTargetLanguage);
+        Assert.Equal("en", reloaded.Current.SecondaryTargetLanguage);
+    }
+
+    [Fact]
+    public void NormalizesInvalidUiLanguageToVietnamese()
+    {
+        var svc = new SettingsService(_tempDir);
+        File.WriteAllText(svc.SettingsPath, """
+        {
+          "UiLanguage": "fr-FR"
+        }
+        """);
+
+        var loaded = new SettingsService(_tempDir);
+        Assert.Equal("vi", loaded.Current.UiLanguage);
+
+        loaded.Current.UiLanguage = "EN-US";
+        loaded.Save(loaded.Current);
+        var reloaded = new SettingsService(_tempDir);
+        Assert.Equal("en", reloaded.Current.UiLanguage);
     }
 
     public void Dispose()

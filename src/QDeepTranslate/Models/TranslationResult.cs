@@ -9,6 +9,7 @@ public sealed class TranslationResult
     public string EngineUsed { get; init; } = string.Empty;
     public string? ExtractedSourceText { get; init; }
     public string? ErrorMessage { get; init; }
+    public bool RequiresApiKeySetup { get; init; }
     public bool UsedFallback { get; init; }
     public IReadOnlyList<GlossaryEntry> MatchedGlossary { get; init; } = Array.Empty<GlossaryEntry>();
 }

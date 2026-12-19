@@ -1,3 +1,5 @@
+using QDeepTranslate.Services;
+
 namespace QDeepTranslate.Models;
 
 public sealed record RewriteStyleOption(string Key, string Label, string Instruction);
@@ -31,4 +33,12 @@ public static class RewriteStyle
 
     public static RewriteStyleOption Get(string? key) =>
         All.FirstOrDefault(s => string.Equals(s.Key, key, StringComparison.OrdinalIgnoreCase)) ?? All[0];
+
+    public static string GetLocalizedLabel(string? key) => Get(key).Key switch
+    {
+        FormalEmail => LocalizationService.Get("popup.style.formal"),
+        Technical => LocalizationService.Get("popup.style.technical"),
+        Casual => LocalizationService.Get("popup.style.casual"),
+        _ => LocalizationService.Get("popup.style.standard")
+    };
 }

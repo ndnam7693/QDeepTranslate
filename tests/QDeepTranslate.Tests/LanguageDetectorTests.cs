@@ -95,8 +95,13 @@ public sealed class LanguageDetectorTests
         Assert.Contains("0349667693", AppInfo.Author);
         Assert.Contains("MEP Engineer", AppInfo.Author);
         Assert.Contains("QTranslate", AppInfo.OriginNote);
+        Assert.Equal("ndnam7693@gmail.com", AppInfo.AuthorEmail);
+        Assert.Equal("https://mepfdesign.vn/lien-he/name-card-nam/", AppInfo.AuthorWebsiteUrl);
+        Assert.Equal("https://github.com/ndnam7693/QDeepTranslate", AppInfo.GitHubRepoUrl);
+        Assert.Equal("https://github.com/ndnam7693/QDeepTranslate/releases", AppInfo.GitHubReleasesUrl);
 
         string changelog = AppInfo.FormatFullChangelog();
+        Assert.Contains("v1.0.4", changelog);
         Assert.Contains("v1.0.3", changelog);
         Assert.Contains("v1.0.2", changelog);
         Assert.Contains("v1.0.1", changelog);

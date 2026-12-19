@@ -59,6 +59,35 @@ public partial class TranslationPopupWindow : Window
         _orchestrator = orchestrator;
         _settings = settings;
         _clipboard = clipboard;
+        LocalizationService.LanguageChanged += OnLanguageChanged;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        LocalizationService.LanguageChanged -= OnLanguageChanged;
+        base.OnClosed(e);
+    }
+
+    private void OnLanguageChanged(object? sender, string lang)
+    {
+        void Refresh()
+        {
+            ApplyCloseButtonTooltip();
+            UpdateModeUi();
+        }
+
+        if (Dispatcher.CheckAccess())
+            Refresh();
+        else
+            Dispatcher.BeginInvoke(Refresh);
+    }
+
+    private void ApplyCloseButtonTooltip()
+    {
+        bool exitOnClose = string.Equals(_settings.Current.CloseButtonAction, "ExitApp", StringComparison.OrdinalIgnoreCase);
+        BtnClose.ToolTip = exitOnClose
+            ? LocalizationService.Get("popup.btn.close_exit_tooltip")
+            : LocalizationService.Get("popup.btn.close_hide_tooltip");
     }
 
     public async Task ShowAndTranslateAsync(
@@ -110,7 +139,7 @@ public partial class TranslationPopupWindow : Window
             _lastResultSuccess = false;
             _lastCleanLayer2Text = string.Empty;
             _lastLayer2Success = false;
-            TxtResult.Text = "Nhập văn bản vào ô trên rồi nhấn Enter để dịch...";
+            TxtResult.Text = LocalizationService.Get("popup.placeholder.translate");
             TxtResultLayer2.Text = string.Empty;
             RenderResultBody();
             TxtSourcePreview.Focus();
@@ -160,7 +189,7 @@ public partial class TranslationPopupWindow : Window
         {
             _lastCleanResultText = string.Empty;
             _lastResultSuccess = false;
-            TxtResult.Text = "Nhập hoặc dán câu nháp vào ô trên rồi nhấn Enter để viết lại chuẩn xác...";
+            TxtResult.Text = LocalizationService.Get("popup.placeholder.rewrite");
             RenderResultBody();
             TxtSourcePreview.Focus();
             return;
@@ -439,7 +468,7 @@ public partial class TranslationPopupWindow : Window
         _activeCts = cts;
         var ct = cts.Token;
 
-        TxtLoading.Text = "Đang dịch...";
+        TxtLoading.Text = LocalizationService.Get("popup.loading.translating");
         TxtLoading.Visibility = Visibility.Visible;
         TxtResult.Visibility = Visibility.Collapsed;
         DiffScrollViewer.Visibility = Visibility.Collapsed;
@@ -478,7 +507,7 @@ public partial class TranslationPopupWindow : Window
                     Success = false,
                     EngineUsed = _currentEngine,
                     TargetLanguage = _currentTargetLang,
-                    ErrorMessage = $"Lỗi xử lý: {ex.Message}"
+                    ErrorMessage = LocalizationService.Format("popup.error.process", ex.Message)
                 });
                 RepositionAfterContentUpdate();
             }
@@ -501,7 +530,7 @@ public partial class TranslationPopupWindow : Window
         _activeLayer2Cts = cts;
         var ct = cts.Token;
 
-        TxtLoadingLayer2.Text = "Đang dịch lớp 2...";
+        TxtLoadingLayer2.Text = LocalizationService.Get("popup.loading.layer2");
         TxtLoadingLayer2.Visibility = Visibility.Visible;
         TxtResultLayer2.Visibility = Visibility.Collapsed;
 
@@ -537,7 +566,7 @@ public partial class TranslationPopupWindow : Window
                     Success = false,
                     EngineUsed = _currentEngine,
                     TargetLanguage = _currentLayer2TargetLang,
-                    ErrorMessage = $"Lỗi xử lý lớp 2: {ex.Message}"
+                    ErrorMessage = LocalizationService.Format("popup.error.layer2_process", ex.Message)
                 });
                 RepositionAfterContentUpdate();
             }
@@ -560,7 +589,7 @@ public partial class TranslationPopupWindow : Window
         _activeCts = cts;
         var ct = cts.Token;
 
-        TxtLoading.Text = "Đang viết lại câu...";
+        TxtLoading.Text = LocalizationService.Get("popup.loading.rewriting");
         TxtLoading.Visibility = Visibility.Visible;
         TxtResult.Visibility = Visibility.Collapsed;
         DiffScrollViewer.Visibility = Visibility.Collapsed;
@@ -599,7 +628,7 @@ public partial class TranslationPopupWindow : Window
                     Success = false,
                     EngineUsed = "Write",
                     TargetLanguage = _currentWriteTargetLang,
-                    ErrorMessage = $"Lỗi viết lại: {ex.Message}"
+                    ErrorMessage = LocalizationService.Format("popup.error.rewrite", ex.Message)
                 });
                 RepositionAfterContentUpdate();
             }
@@ -642,11 +671,10 @@ public partial class TranslationPopupWindow : Window
         else
         {
             _lastCleanResultText = string.Empty;
-            TxtResult.Text = $"⚠ {res.ErrorMessage ?? "Không thể xử lý văn bản."}";
+            TxtResult.Text = $"⚠ {res.ErrorMessage ?? LocalizationService.Get("popup.error.generic")}";
         }
 
-        BtnOpenApiSettings.Visibility = !res.Success &&
-            (res.ErrorMessage?.Contains("Chưa nhập", StringComparison.OrdinalIgnoreCase) == true)
+        BtnOpenApiSettings.Visibility = !res.Success && res.RequiresApiKeySetup
             ? Visibility.Visible
             : Visibility.Collapsed;
 
@@ -681,7 +709,7 @@ public partial class TranslationPopupWindow : Window
         else
         {
             _lastCleanLayer2Text = string.Empty;
-            TxtResultLayer2.Text = $"⚠ {res.ErrorMessage ?? "Không thể dịch lớp 2."}";
+            TxtResultLayer2.Text = $"⚠ {res.ErrorMessage ?? LocalizationService.Get("popup.error.layer2_generic")}";
         }
 
         int combinedResultLen = _lastCleanResultText.Length + _lastCleanLayer2Text.Length;
@@ -876,8 +904,7 @@ public partial class TranslationPopupWindow : Window
             BtnSwapLang.Foreground = fg;
         }
 
-        bool exitOnClose = string.Equals(_settings.Current.CloseButtonAction, "ExitApp", StringComparison.OrdinalIgnoreCase);
-        BtnClose.ToolTip = exitOnClose ? "Thoát hẳn ứng dụng" : "Ẩn về khay hệ thống (Esc)";
+        ApplyCloseButtonTooltip();
     }
 
     private void UpdateModeUi()
@@ -916,7 +943,9 @@ public partial class TranslationPopupWindow : Window
                 btn.Foreground = active ? activeFg : idleFg;
             }
 
-            BtnToggleCleanView.Content = _showCleanWriteText ? "So sánh" : "Bản sạch";
+            BtnToggleCleanView.Content = _showCleanWriteText
+                ? LocalizationService.Get("popup.write.diff")
+                : LocalizationService.Get("popup.write.clean");
             BtnToggleCleanView.Background = _showCleanWriteText
                 ? (dark ? BrushFromRgb(51, 65, 85) : BrushFromRgb(226, 232, 240))
                 : idleBg;

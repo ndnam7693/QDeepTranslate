@@ -19,6 +19,34 @@
         <SolidColorBrush x:Key="InputBg" Color="#FFFFFF"/>
         <SolidColorBrush x:Key="BtnBg" Color="#F1F5F9"/>
         <SolidColorBrush x:Key="BtnFg" Color="#0F172A"/>
+        <SolidColorBrush x:Key="LinkFg" Color="#2563EB"/>
+
+        <Style x:Key="LinkBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource LinkFg}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock x:Name="LinkTxt"
+                                   Text="{TemplateBinding Content}"
+                                   Foreground="{TemplateBinding Foreground}"
+                                   FontWeight="Medium"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="LinkTxt" Property="TextDecorations" Value="Underline"/>
+                                <Setter TargetName="LinkTxt" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
@@ -206,16 +234,17 @@
 
         <TabControl x:Name="MainTabControl" Grid.Row="0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderClr}">
             <!-- Tab 1: Phím tắt & Chuột -->
-            <TabItem Header="Phím tắt &amp; Chuột">
+            <TabItem Header="{DynamicResource Loc.settings.tab.hotkeys}">
                 <StackPanel Margin="14" >
                     <CheckBox x:Name="ChkEnableDoubleTap"
-                              Content="Kích hoạt dịch nhanh khi bấm đúp phím (mặc định Ctrl+C+C)"
                               FontWeight="SemiBold"
-                              Margin="0,0,0,10"/>
+                              Margin="0,0,0,10">
+                        <TextBlock Text="{DynamicResource Loc.settings.hotkeys.enable_double_tap}" TextWrapping="Wrap"/>
+                    </CheckBox>
 
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="210"/>
+                            <ColumnDefinition Width="230"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -227,46 +256,46 @@
                             <RowDefinition Height="32"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Phím bấm đúp (Double-tap):" VerticalAlignment="Center"/>
-                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtDoubleTapHotkey" Height="24" VerticalContentAlignment="Center" PreviewKeyDown="HotkeyBox_PreviewKeyDown" ToolTip="Ví dụ: Ctrl+C+C"/>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Loc.settings.hotkeys.double_tap_label}" VerticalAlignment="Center"/>
+                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtDoubleTapHotkey" Height="24" VerticalContentAlignment="Center" PreviewKeyDown="HotkeyBox_PreviewKeyDown" ToolTip="{DynamicResource Loc.settings.hotkeys.double_tap_tooltip}"/>
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Độ trễ bấm đúp tối đa (ms):" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Loc.settings.hotkeys.threshold_label}" VerticalAlignment="Center"/>
                         <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtDoubleTapThreshold" Height="24" VerticalContentAlignment="Center"/>
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Phím dịch nhanh (tự copy):" VerticalAlignment="Center"/>
-                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="TxtTranslateHotkey" Height="24" VerticalContentAlignment="Center" PreviewKeyDown="HotkeyBox_PreviewKeyDown" ToolTip="Nhấn tổ hợp phím mới để đổi"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Loc.settings.hotkeys.translate_label}" VerticalAlignment="Center"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="TxtTranslateHotkey" Height="24" VerticalContentAlignment="Center" PreviewKeyDown="HotkeyBox_PreviewKeyDown" ToolTip="{DynamicResource Loc.settings.hotkeys.translate_tooltip}"/>
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Phím dịch &amp; thay thế tại chỗ:" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource Loc.settings.hotkeys.replace_label}" VerticalAlignment="Center"/>
                         <TextBox Grid.Row="3" Grid.Column="1" x:Name="TxtReplaceHotkey" Height="24" VerticalContentAlignment="Center" PreviewKeyDown="HotkeyBox_PreviewKeyDown"/>
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Phím chụp vùng OCR:" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource Loc.settings.hotkeys.ocr_label}" VerticalAlignment="Center"/>
                         <TextBox Grid.Row="4" Grid.Column="1" x:Name="TxtOcrHotkey" Height="24" VerticalContentAlignment="Center" PreviewKeyDown="HotkeyBox_PreviewKeyDown"/>
 
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Phím viết lại câu (Write):" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="{DynamicResource Loc.settings.hotkeys.rewrite_label}" VerticalAlignment="Center"/>
                         <TextBox Grid.Row="5" Grid.Column="1" x:Name="TxtRewriteHotkey" Height="24" VerticalContentAlignment="Center" PreviewKeyDown="HotkeyBox_PreviewKeyDown"/>
                     </Grid>
 
-                    <CheckBox x:Name="ChkMouseSelectionIcon"
-                              Content="Hiện icon nổi cạnh con trỏ khi bôi đen văn bản"
-                              Margin="0,4,0,8"/>
+                    <CheckBox x:Name="ChkMouseSelectionIcon" Margin="0,4,0,8">
+                        <TextBlock Text="{DynamicResource Loc.settings.hotkeys.mouse_icon}" TextWrapping="Wrap"/>
+                    </CheckBox>
 
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                        <TextBlock Text="Tự ẩn icon nổi sau (ms):" VerticalAlignment="Center" Width="210"/>
+                        <TextBlock Text="{DynamicResource Loc.settings.hotkeys.autohide_label}" VerticalAlignment="Center" Width="230"/>
                         <TextBox x:Name="TxtAutoHideMs" Width="100" Height="24" VerticalContentAlignment="Center"/>
                     </StackPanel>
 
-                    <TextBlock Text="Mẹo: Nhấp vào ô phím tắt và bấm tổ hợp phím mới (vd: Ctrl+Q), hoặc gõ trực tiếp dạng Ctrl+C+C."
+                    <TextBlock Text="{DynamicResource Loc.settings.hotkeys.tip}"
                                FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,12,0,0"/>
                 </StackPanel>
             </TabItem>
 
             <!-- Tab 2: Nguồn dịch & API -->
-            <TabItem Header="Nguồn dịch &amp; API">
+            <TabItem Header="{DynamicResource Loc.settings.tab.engines}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="14">
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="200"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
@@ -274,23 +303,23 @@
                                 <RowDefinition Height="32"/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Nguồn dịch mặc định:" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Loc.settings.api.active_engine_label}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                             <ComboBox Grid.Row="0" Grid.Column="1" x:Name="CmbActiveEngine" Height="24">
-                                <ComboBoxItem Content="Google (Miễn phí, không cần key)" Tag="Google"/>
-                                <ComboBoxItem Content="Bing (Miễn phí, không cần key)" Tag="Bing"/>
-                                <ComboBoxItem Content="AI Ngữ cảnh (Gemini / OpenAI)" Tag="AI"/>
+                                <ComboBoxItem x:Name="CbiEngineGoogle" Content="{DynamicResource Loc.settings.api.engine_google}" Tag="Google"/>
+                                <ComboBoxItem x:Name="CbiEngineBing" Content="{DynamicResource Loc.settings.api.engine_bing}" Tag="Bing"/>
+                                <ComboBoxItem x:Name="CbiEngineAi" Content="{DynamicResource Loc.settings.api.engine_ai}" Tag="AI"/>
                             </ComboBox>
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="AI Provider cho nút 'AI':" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Loc.settings.api.ai_provider_label}" VerticalAlignment="Center"/>
                             <ComboBox Grid.Row="1" Grid.Column="1" x:Name="CmbAiProvider" Height="24">
-                                <ComboBoxItem Content="Google Gemini" Tag="Gemini"/>
-                                <ComboBoxItem Content="OpenAI / Tương thích" Tag="OpenAI"/>
+                                <ComboBoxItem x:Name="CbiProviderGemini" Content="{DynamicResource Loc.settings.api.provider_gemini}" Tag="Gemini"/>
+                                <ComboBoxItem x:Name="CbiProviderOpenAi" Content="{DynamicResource Loc.settings.api.provider_openai}" Tag="OpenAI"/>
                             </ComboBox>
                         </Grid>
 
-                        <GroupBox Header="Google Gemini API (Dịch chuyên ngành + Viết lại câu + AI Vision OCR)" Padding="8" Margin="0,0,0,10">
+                        <GroupBox Header="{DynamicResource Loc.settings.api.gemini_group}" Padding="8" Margin="0,0,0,10">
                             <StackPanel>
-                                <TextBlock Text="Mỗi người tự dùng Gmail cá nhân miễn phí: bấm 'Lấy Key miễn phí ↗' → Create API key → dán vào ô dưới → Kiểm tra. (Nếu có Google AI Ultra: bấm Claim monthly credits trong AI Studio để lên Paid Tier miễn phí, tự chọn model tốt nhất của tài khoản)."
+                                <TextBlock Text="{DynamicResource Loc.settings.api.gemini_guide}"
                                            FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
@@ -301,21 +330,21 @@
                                         <RowDefinition Height="28"/>
                                         <RowDefinition Height="28"/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Gemini API Key:" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Loc.settings.api.gemini_key_label}" VerticalAlignment="Center"/>
                                     <PasswordBox Grid.Row="0" Grid.Column="1" x:Name="PwdGemini" Height="23" VerticalContentAlignment="Center"/>
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Model:" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Loc.settings.api.model_label}" VerticalAlignment="Center"/>
                                     <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtGeminiModel" Height="23" VerticalContentAlignment="Center"/>
                                 </Grid>
                                 <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="BtnGetGeminiKey" Content="Lấy Key miễn phí ↗" Padding="8,3" Margin="0,0,6,0" FontSize="11.5" Background="#2563EB" Foreground="White" BorderThickness="0" Click="BtnGetGeminiKey_Click"/>
-                                    <Button x:Name="BtnTestGemini" Content="Kiểm tra kết nối" Padding="8,3" FontSize="11.5" Click="BtnTestGemini_Click"/>
+                                    <Button x:Name="BtnGetGeminiKey" Content="{DynamicResource Loc.settings.api.get_free_key}" Padding="8,3" Margin="0,0,6,0" FontSize="11.5" Background="#2563EB" Foreground="White" BorderThickness="0" Click="BtnGetGeminiKey_Click"/>
+                                    <Button x:Name="BtnTestGemini" Content="{DynamicResource Loc.settings.api.test_connection}" Padding="8,3" FontSize="11.5" Click="BtnTestGemini_Click"/>
                                 </StackPanel>
                                 <TextBlock x:Name="TxtGeminiStatus" Margin="0,5,0,0" FontSize="11" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
-                        <GroupBox Header="OpenAI / Tương thích (tùy chọn)" Padding="8">
+                        <GroupBox Header="{DynamicResource Loc.settings.api.openai_group}" Padding="8">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
@@ -327,17 +356,17 @@
                                         <RowDefinition Height="28"/>
                                         <RowDefinition Height="28"/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="API Key:" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Loc.settings.api.api_key_label}" VerticalAlignment="Center"/>
                                     <PasswordBox Grid.Row="0" Grid.Column="1" x:Name="PwdOpenAi" Height="23" VerticalContentAlignment="Center"/>
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Base URL:" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Loc.settings.api.base_url_label}" VerticalAlignment="Center"/>
                                     <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtOpenAiBaseUrl" Height="23" VerticalContentAlignment="Center"/>
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Model:" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Loc.settings.api.model_label}" VerticalAlignment="Center"/>
                                     <TextBox Grid.Row="2" Grid.Column="1" x:Name="TxtOpenAiModel" Height="23" VerticalContentAlignment="Center"/>
                                 </Grid>
                                 <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="BtnTestOpenAi" Content="Kiểm tra kết nối" Padding="8,3" FontSize="11.5" Click="BtnTestOpenAi_Click"/>
+                                    <Button x:Name="BtnTestOpenAi" Content="{DynamicResource Loc.settings.api.test_connection}" Padding="8,3" FontSize="11.5" Click="BtnTestOpenAi_Click"/>
                                 </StackPanel>
                                 <TextBlock x:Name="TxtOpenAiStatus" Margin="0,5,0,0" FontSize="11" TextWrapping="Wrap"/>
                             </StackPanel>
@@ -347,11 +376,11 @@
             </TabItem>
 
             <!-- Tab 3: OCR & Glossary -->
-            <TabItem Header="OCR &amp; Glossary">
+            <TabItem Header="{DynamicResource Loc.settings.tab.ocr_glossary}">
                 <StackPanel Margin="14">
                     <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="220"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -359,30 +388,30 @@
                             <RowDefinition Height="32"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Chế độ OCR mặc định:" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Loc.settings.ocr.default_mode_label}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                         <ComboBox Grid.Row="0" Grid.Column="1" x:Name="CmbOcrMode" Height="24">
-                            <ComboBoxItem Content="Win OCR (Auto EN/JA - Tức thì)" Tag="WinAuto"/>
-                            <ComboBoxItem Content="Win OCR (Tiếng Anh)" Tag="WinEn"/>
-                            <ComboBoxItem Content="Win OCR (Tiếng Nhật)" Tag="WinJa"/>
-                            <ComboBoxItem Content="AI Vision (Tiếng Việt / Bản vẽ CAD)" Tag="AiVision"/>
+                            <ComboBoxItem x:Name="CbiOcrWinAuto" Content="{DynamicResource Loc.settings.ocr.win_auto}" Tag="WinAuto"/>
+                            <ComboBoxItem x:Name="CbiOcrWinEn" Content="{DynamicResource Loc.settings.ocr.win_en}" Tag="WinEn"/>
+                            <ComboBoxItem x:Name="CbiOcrWinJa" Content="{DynamicResource Loc.settings.ocr.win_ja}" Tag="WinJa"/>
+                            <ComboBoxItem x:Name="CbiOcrAiVision" Content="{DynamicResource Loc.settings.ocr.ai_vision}" Tag="AiVision"/>
                         </ComboBox>
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Ngôn ngữ Windows OCR sẵn có:" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Loc.settings.ocr.available_langs_label}" VerticalAlignment="Center"/>
                         <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TxtAvailableOcrLangs" VerticalAlignment="Center" Foreground="#3B82F6" FontWeight="SemiBold"/>
                     </Grid>
 
-                    <GroupBox Header="Từ điển thuật ngữ chuyên ngành (Glossary 2 chiều)" Padding="10">
+                    <GroupBox Header="{DynamicResource Loc.settings.glossary.group}" Padding="10">
                         <StackPanel>
                             <TextBlock x:Name="TxtGlossaryPath" TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,5"/>
                             <TextBlock x:Name="TxtGlossaryCount" FontWeight="SemiBold" Foreground="#16A34A" Margin="0,0,0,8"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                <Button Content="Mở file glossary.xlsx" Padding="10,4" Margin="0,0,8,0" Click="BtnOpenGlossary_Click"/>
-                                <Button Content="Tải lại ngay" Padding="10,4" Click="BtnReloadGlossary_Click"/>
+                                <Button Content="{DynamicResource Loc.settings.glossary.open_btn}" Padding="10,4" Margin="0,0,8,0" Click="BtnOpenGlossary_Click"/>
+                                <Button Content="{DynamicResource Loc.settings.glossary.reload_btn}" Padding="10,4" Click="BtnReloadGlossary_Click"/>
                             </StackPanel>
 
                             <Border Background="{DynamicResource SubCardBg}" BorderBrush="{DynamicResource SubBorderClr}" BorderThickness="1" CornerRadius="5" Padding="8,7" Margin="0,0,0,8">
                                 <StackPanel>
-                                    <TextBlock Text="Thêm nhanh thuật ngữ vào file hiện tại:" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                    <TextBlock Text="{DynamicResource Loc.settings.glossary.quick_add_label}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,5"/>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="1.2*"/>
@@ -390,16 +419,16 @@
                                             <ColumnDefinition Width="0.8*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBox Grid.Column="0" x:Name="TxtNewTermSource" Height="24" Margin="0,0,5,0" VerticalContentAlignment="Center" ToolTip="Từ gốc (EN/JA), vd: VRF"/>
-                                        <TextBox Grid.Column="1" x:Name="TxtNewTermTarget" Height="24" Margin="0,0,5,0" VerticalContentAlignment="Center" ToolTip="Nghĩa dịch (VI), vd: Điều hòa trung tâm VRF"/>
-                                        <TextBox Grid.Column="2" x:Name="TxtNewTermNote" Height="24" Margin="0,0,5,0" VerticalContentAlignment="Center" ToolTip="Nhóm (tùy chọn), vd: HVAC"/>
-                                        <Button Grid.Column="3" x:Name="BtnAddGlossaryTerm" Content="+ Thêm" Padding="10,3" FontSize="11.5" Background="#16A34A" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Click="BtnAddGlossaryTerm_Click"/>
+                                        <TextBox Grid.Column="0" x:Name="TxtNewTermSource" Height="24" Margin="0,0,5,0" VerticalContentAlignment="Center" ToolTip="{DynamicResource Loc.settings.glossary.term_source_tooltip}"/>
+                                        <TextBox Grid.Column="1" x:Name="TxtNewTermTarget" Height="24" Margin="0,0,5,0" VerticalContentAlignment="Center" ToolTip="{DynamicResource Loc.settings.glossary.term_target_tooltip}"/>
+                                        <TextBox Grid.Column="2" x:Name="TxtNewTermNote" Height="24" Margin="0,0,5,0" VerticalContentAlignment="Center" ToolTip="{DynamicResource Loc.settings.glossary.term_note_tooltip}"/>
+                                        <Button Grid.Column="3" x:Name="BtnAddGlossaryTerm" Content="{DynamicResource Loc.settings.glossary.add_btn}" Padding="10,3" FontSize="11.5" Background="#16A34A" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Click="BtnAddGlossaryTerm_Click"/>
                                     </Grid>
-                                    <TextBlock x:Name="TxtQuickAddHint" Text="Cột: Từ gốc (EN/JA) | Nghĩa (VI) | Ghi chú — tự nhận đối chiếu cả 2 chiều." FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="TxtQuickAddHint" Text="{DynamicResource Loc.settings.glossary.quick_add_hint}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0"/>
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="Hỗ trợ file .xlsx hoặc .csv đặt cạnh file .exe với 3 cột: Source | Target | Note. Có thể vừa mở bằng Excel vừa lưu để cập nhật tức thì."
+                            <TextBlock Text="{DynamicResource Loc.settings.glossary.footer_note}"
                                        FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </GroupBox>
@@ -407,41 +436,49 @@
             </TabItem>
 
             <!-- Tab 4: Giao diện & Hệ thống -->
-            <TabItem Header="Giao diện &amp; Hệ thống">
+            <TabItem Header="{DynamicResource Loc.settings.tab.appearance}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="14">
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="190"/>
+                                <ColumnDefinition Width="230"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="32"/>
                                 <RowDefinition Height="32"/>
                                 <RowDefinition Height="32"/>
+                                <RowDefinition Height="32"/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Giao diện (Popup &amp; Cài đặt):" VerticalAlignment="Center"/>
-                            <ComboBox Grid.Row="0" Grid.Column="1" x:Name="CmbTheme" Height="24" SelectionChanged="CmbTheme_SelectionChanged">
-                                <ComboBoxItem Content="Sáng (Light)" Tag="Light"/>
-                                <ComboBoxItem Content="Tối (Dark)" Tag="Dark"/>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Loc.settings.ui_language_label}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <ComboBox Grid.Row="0" Grid.Column="1" x:Name="CmbUiLanguage" Height="24" SelectionChanged="CmbUiLanguage_SelectionChanged">
+                                <ComboBoxItem Content="Tiếng Việt" Tag="vi"/>
+                                <ComboBoxItem Content="English" Tag="en"/>
+                                <ComboBoxItem Content="日本語" Tag="ja"/>
                             </ComboBox>
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Cỡ chữ kết quả dịch (11–26):" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtFontSize" Height="24" VerticalContentAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Loc.settings.appearance.theme_label}" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="CmbTheme" Height="24" SelectionChanged="CmbTheme_SelectionChanged">
+                                <ComboBoxItem x:Name="CbiThemeLight" Content="{DynamicResource Loc.settings.appearance.theme_light}" Tag="Light"/>
+                                <ComboBoxItem x:Name="CbiThemeDark" Content="{DynamicResource Loc.settings.appearance.theme_dark}" Tag="Dark"/>
+                            </ComboBox>
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Khi bấm nút '×' trên Popup:" VerticalAlignment="Center"/>
-                            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="CmbCloseAction" Height="24">
-                                <ComboBoxItem Content="Ẩn về khay hệ thống (System Tray)" Tag="HideToTray"/>
-                                <ComboBoxItem Content="Thoát hẳn ứng dụng" Tag="ExitApp"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Loc.settings.appearance.font_size_label}" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="TxtFontSize" Height="24" VerticalContentAlignment="Center"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource Loc.settings.appearance.close_action_label}" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" x:Name="CmbCloseAction" Height="24">
+                                <ComboBoxItem x:Name="CbiCloseHide" Content="{DynamicResource Loc.settings.appearance.close_hide}" Tag="HideToTray"/>
+                                <ComboBoxItem x:Name="CbiCloseExit" Content="{DynamicResource Loc.settings.appearance.close_exit}" Tag="ExitApp"/>
                             </ComboBox>
                         </Grid>
 
-                        <GroupBox Header="Quy tắc ngôn ngữ dịch (Lớp 1 &amp; Lớp 2)" Padding="10,8" Margin="0,0,0,10">
+                        <GroupBox Header="{DynamicResource Loc.settings.routing.group}" Padding="10,8" Margin="0,0,0,10">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Lớp 1:" FontWeight="SemiBold" Width="52" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Mặc định →" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,0"/>
+                                    <TextBlock Text="{DynamicResource Loc.settings.routing.layer1_label}" FontWeight="SemiBold" MinWidth="54" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource Loc.settings.routing.default_arrow}" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,0"/>
                                     <ComboBox x:Name="CmbPrimaryLang" Width="62" Height="24" Margin="0,0,14,0" SelectionChanged="LangRoutingControl_Changed">
                                         <ComboBoxItem Content="VI" Tag="vi"/>
                                         <ComboBoxItem Content="EN" Tag="en"/>
@@ -458,21 +495,22 @@
                                 </StackPanel>
 
                                 <CheckBox x:Name="ChkEnableSecondLayer"
-                                          Content="Bật Lớp 2 (dịch song song 2 ngôn ngữ)"
                                           FontWeight="SemiBold"
                                           Margin="0,8,0,5"
                                           Checked="ChkEnableSecondLayer_Changed"
-                                          Unchecked="ChkEnableSecondLayer_Changed"/>
+                                          Unchecked="ChkEnableSecondLayer_Changed">
+                                    <TextBlock Text="{DynamicResource Loc.settings.routing.enable_layer2}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                </CheckBox>
 
                                 <StackPanel Orientation="Horizontal" Margin="22,0,0,7" VerticalAlignment="Center">
-                                    <TextBlock Text="Lớp 2 mặc định →" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{DynamicResource Loc.settings.routing.layer2_default_arrow}" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" Margin="0,0,6,0"/>
                                     <ComboBox x:Name="CmbSecondLayerLang" Width="62" Height="24" Margin="0,0,8,0" SelectionChanged="LangRoutingControl_Changed">
                                         <ComboBoxItem Content="JA" Tag="ja"/>
                                         <ComboBoxItem Content="EN" Tag="en"/>
                                         <ComboBoxItem Content="VI" Tag="vi"/>
                                         <ComboBoxItem Content="ZH" Tag="zh"/>
                                     </ComboBox>
-                                    <TextBlock Text="(tự đảo nếu trùng nguồn hoặc Lớp 1)" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}"/>
+                                    <TextBlock Text="{DynamicResource Loc.settings.routing.layer2_auto_flip_hint}" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}"/>
                                 </StackPanel>
 
                                 <Border Background="{DynamicResource SubCardBg}" BorderBrush="{DynamicResource SubBorderClr}" BorderThickness="1" CornerRadius="4" Padding="8,5">
@@ -481,94 +519,129 @@
                             </StackPanel>
                         </GroupBox>
 
-                        <CheckBox x:Name="ChkShowSourcePreview" Content="Hiển thị ô văn bản nguồn ở đầu Popup" Margin="0,0,0,7"/>
+                        <CheckBox x:Name="ChkShowSourcePreview" Margin="0,0,0,7">
+                            <TextBlock Text="{DynamicResource Loc.settings.appearance.show_source_preview}" TextWrapping="Wrap"/>
+                        </CheckBox>
                         <CheckBox x:Name="ChkEnableWheelZoom"
-                                  Content="Tự zoom to/nhỏ bằng con lăn chuột trên tiêu đề hoặc vùng dịch (không cần Ctrl)"
                                   Margin="0,0,0,7"
-                                  ToolTip="Zoom tạm thời cho lần xem hiện tại; khi văn bản dài có thanh cuộn sẽ tự nhường con lăn cho cuộn đọc"/>
-                        <CheckBox x:Name="ChkRunAtStartup" Content="Khởi động cùng Windows" Margin="0,0,0,10"/>
+                                  ToolTip="{DynamicResource Loc.settings.appearance.enable_wheel_zoom_tooltip}">
+                            <TextBlock Text="{DynamicResource Loc.settings.appearance.enable_wheel_zoom}" TextWrapping="Wrap"/>
+                        </CheckBox>
+                        <CheckBox x:Name="ChkRunAtStartup" Margin="0,0,0,10">
+                            <TextBlock Text="{DynamicResource Loc.settings.appearance.run_at_startup}" TextWrapping="Wrap"/>
+                        </CheckBox>
 
-                        <TextBlock Text="Loại trừ ứng dụng không hiện icon nổi (cách nhau bởi dấu phẩy, không cần .exe):" Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource Loc.settings.appearance.excluded_label}" TextWrapping="Wrap" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtExcludedProcesses" Height="26" VerticalContentAlignment="Center"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
             <!-- Tab 5: Thông tin & Cập nhật -->
-            <TabItem Header="Thông tin">
-                <Grid Margin="14">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-
-                    <Border Grid.Row="0" Background="{DynamicResource SubCardBg}" BorderBrush="{DynamicResource SubBorderClr}" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+            <TabItem Header="{DynamicResource Loc.settings.tab.about}">
+                <StackPanel Margin="14">
+                    <!-- Card 1: App Identity & QTranslate Origin -->
+                    <Border Background="{DynamicResource SubCardBg}" BorderBrush="{DynamicResource SubBorderClr}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,12">
                         <DockPanel LastChildFill="True">
-                            <Border Background="#2563EB" CornerRadius="5" Padding="8,3" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <TextBlock x:Name="TxtAboutVersion" Text="v1.0.3" Foreground="White" FontWeight="Bold" FontSize="11.5"/>
+                            <Border Background="#2563EB" CornerRadius="5" Padding="9,4" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtAboutVersion" Text="v1.0.3" Foreground="White" FontWeight="Bold" FontSize="12"/>
                             </Border>
                             <StackPanel>
-                                <TextBlock x:Name="TxtAboutTitle" Text="QDeepTranslate" FontSize="15" FontWeight="Bold"/>
-                                <TextBlock x:Name="TxtAboutAuthor" Text="Tác giả: Nguyễn Đình Nam · 0349667693 · MEP Engineer" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" Margin="0,2,0,0"/>
-                                <TextBlock x:Name="TxtAboutOrigin" Text="Phát triển dựa trên nền tảng bản QTranslate đã hết hạn / ngừng phát triển." FontSize="11" FontStyle="Italic" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="TxtAboutTitle" Text="QDeepTranslate" FontSize="16.5" FontWeight="Bold"/>
+                                <TextBlock x:Name="TxtAboutOrigin" Text="Phát triển dựa trên nền tảng bản QTranslate đã hết hạn / ngừng phát triển." FontSize="11.5" FontStyle="Italic" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,4,12,0"/>
                             </StackPanel>
                         </DockPanel>
                     </Border>
 
-                    <Border Grid.Row="1" Background="{DynamicResource SubCardBg}" BorderBrush="{DynamicResource SubBorderClr}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
-                        <TextBlock FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" LineHeight="16">
-                            <Run Text="Phím tắt nhanh: " FontWeight="SemiBold"/>
-                            <Run Text="Ctrl+C+C (Dịch nhanh) · Alt+W (Viết lại) · Alt+Q (Chụp OCR) · Ctrl+Shift+Q (Thay thế tại chỗ) · Ctrl+1..4 (Đổi nguồn) · Ctrl+Alt+C/Enter (Lớp 2) · Ctrl+Cuộn (Đổi cỡ chữ)"/>
-                        </TextBlock>
-                    </Border>
+                    <!-- Card 2: Personal Author Contact Card + Decoded Website QR -->
+                    <Border Background="{DynamicResource SubCardBg}" BorderBrush="{DynamicResource SubBorderClr}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
 
-                    <GroupBox Grid.Row="2" Header="Lịch sử phiên bản (Changelog)" Padding="8" Margin="0,0,0,8">
-                        <TextBox x:Name="TxtFullChangelog"
-                                 IsReadOnly="True"
-                                 VerticalAlignment="Stretch"
-                                 Background="{DynamicResource SubCardBg}"
-                                 BorderBrush="{DynamicResource SubBorderClr}"
-                                 FontSize="11"
-                                 Padding="7,5"
-                                 TextWrapping="Wrap"
-                                 VerticalScrollBarVisibility="Auto"/>
-                    </GroupBox>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.settings.about.author_section}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
 
-                    <GroupBox Grid.Row="3" Header="Kiểm tra cập nhật (GitHub Releases)" Padding="8">
-                        <StackPanel>
-                            <CheckBox x:Name="ChkAutoCheckUpdates"
-                                      Content="Tự động kiểm tra bản mới ngầm khi khởi động"
-                                      Margin="0,0,0,6"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <TextBlock x:Name="TxtAuthorName" Text="Nguyễn Đình Nam" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <Border Background="#1A2563EB" CornerRadius="4" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TxtAuthorRole" Text="MEP Engineer" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource LinkFg}"/>
+                                    </Border>
+                                </StackPanel>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Button x:Name="BtnCheckUpdate" Content="Kiểm tra cập nhật" Padding="10,4" Margin="0,0,6,0" FontSize="11.5" Click="BtnCheckUpdate_Click"/>
-                                <Button x:Name="BtnInstallUpdate" Content="Tải &amp; Cập nhật ngay" Padding="10,4" Margin="0,0,6,0" FontSize="11.5" Background="#16A34A" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Visibility="Collapsed" Click="BtnInstallUpdate_Click"/>
-                                <Button x:Name="BtnOpenReleasePage" Content="Trang phát hành ↗" Padding="8,4" FontSize="11.5" Visibility="Collapsed" Click="BtnOpenReleasePage_Click"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="86"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="26"/>
+                                        <RowDefinition Height="26"/>
+                                        <RowDefinition Height="26"/>
+                                        <RowDefinition Height="26"/>
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Loc.settings.about.phone_label}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="TxtAuthorPhone" FontWeight="Medium" VerticalAlignment="Center"/>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Loc.settings.about.email_label}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                    <Button Grid.Row="1" Grid.Column="1" x:Name="BtnOpenEmail" Style="{StaticResource LinkBtnStyle}" Click="BtnOpenEmail_Click"/>
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Loc.settings.about.website_label}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                    <Button Grid.Row="2" Grid.Column="1" x:Name="BtnOpenWebsite" Style="{StaticResource LinkBtnStyle}" Click="BtnOpenWebsite_Click"/>
+
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource Loc.settings.about.github_label}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                    <Button Grid.Row="3" Grid.Column="1" x:Name="BtnOpenGitHub" Style="{StaticResource LinkBtnStyle}" Click="BtnOpenGitHub_Click"/>
+                                </Grid>
                             </StackPanel>
 
-                            <ProgressBar x:Name="PbUpdateProgress" Height="6" Minimum="0" Maximum="100" Visibility="Collapsed" Margin="0,0,0,5"/>
-                            <TextBlock x:Name="TxtUpdateStatus" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,5"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,0,0,0">
+                                <Border x:Name="QrBorder"
+                                        Background="White"
+                                        BorderBrush="{DynamicResource SubBorderClr}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="6"
+                                        Cursor="Hand"
+                                        MouseLeftButtonDown="QrCard_MouseLeftButtonDown">
+                                    <Image x:Name="ImgAuthorQr"
+                                           Width="122"
+                                           Height="122"
+                                           Source="pack://application:,,,/Assets/AuthorQr.png"
+                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Border>
+                                <TextBlock Text="{DynamicResource Loc.settings.about.qr_caption}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
 
-                            <TextBox x:Name="TxtReleaseNotes"
-                                     Height="48"
-                                     IsReadOnly="True"
-                                     Background="{DynamicResource SubCardBg}"
-                                     BorderBrush="{DynamicResource SubBorderClr}"
-                                     FontSize="11"
-                                     Padding="6,4"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto"/>
+                    <!-- Card 3: Compact Update Bar -->
+                    <Border Background="{DynamicResource SubCardBg}" BorderBrush="{DynamicResource SubBorderClr}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                        <StackPanel>
+                            <DockPanel LastChildFill="False">
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                    <Button x:Name="BtnCheckUpdate" Content="{DynamicResource Loc.settings.about.check_update_btn}" Padding="10,5" Margin="0,0,6,0" FontSize="11.5" FontWeight="SemiBold" Click="BtnCheckUpdate_Click"/>
+                                    <Button x:Name="BtnInstallUpdate" Content="{DynamicResource Loc.settings.about.install_update_btn}" Padding="10,5" Margin="0,0,6,0" FontSize="11.5" Background="#16A34A" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Visibility="Collapsed" Click="BtnInstallUpdate_Click"/>
+                                    <Button x:Name="BtnOpenChangelog" Content="{DynamicResource Loc.settings.about.changelog_btn}" Padding="9,5" FontSize="11.5" Click="BtnOpenChangelog_Click"/>
+                                </StackPanel>
+                                <CheckBox x:Name="ChkAutoCheckUpdates" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Loc.settings.about.auto_check_short}" FontSize="11"/>
+                                </CheckBox>
+                            </DockPanel>
+
+                            <ProgressBar x:Name="PbUpdateProgress" Height="5" Minimum="0" Maximum="100" Visibility="Collapsed" Margin="0,10,0,0"/>
+                            <TextBlock x:Name="TxtUpdateStatus" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Margin="0,10,0,0"/>
                         </StackPanel>
-                    </GroupBox>
-                </Grid>
+                    </Border>
+                </StackPanel>
             </TabItem>
         </TabControl>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Hủy" Width="85" Height="30" Margin="0,0,8,0" Click="BtnCancel_Click"/>
-            <Button Content="Lưu cài đặt" Width="110" Height="30" Background="#2563EB" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Click="BtnSave_Click"/>
+            <Button Content="{DynamicResource Loc.settings.btn.cancel}" MinWidth="90" Height="30" Padding="14,0" Margin="0,0,8,0" Click="BtnCancel_Click"/>
+            <Button Content="{DynamicResource Loc.settings.btn.save}" MinWidth="115" Height="30" Padding="14,0" Background="#2563EB" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Click="BtnSave_Click"/>
         </StackPanel>
     </Grid>
 </Window>

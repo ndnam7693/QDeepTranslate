@@ -42,7 +42,7 @@ public sealed class WindowsOcrService
                 if (explicitEngine == null)
                 {
                     return new OcrRecognitionResult(false, string.Empty, preferredLanguage,
-                        $"Máy chưa cài gói Windows OCR cho '{preferredLanguage}'. Hãy chuyển sang AI Vision OCR.");
+                        LocalizationService.Format("err.ocr.lang_missing", preferredLanguage));
                 }
 
                 var explicitRes = await explicitEngine.RecognizeAsync(softwareBitmap);
@@ -54,7 +54,7 @@ public sealed class WindowsOcrService
             if (available.Count == 0)
             {
                 return new OcrRecognitionResult(false, string.Empty, "none",
-                    "Không tìm thấy gói Windows OCR nào trên máy. Hãy dùng AI Vision OCR.");
+                    LocalizationService.Get("err.ocr.no_pack"));
             }
 
             var enLang = available.FirstOrDefault(l => l.LanguageTag.StartsWith("en", StringComparison.OrdinalIgnoreCase));
@@ -89,7 +89,7 @@ public sealed class WindowsOcrService
         }
         catch (Exception ex)
         {
-            return new OcrRecognitionResult(false, string.Empty, preferredLanguage, $"Lỗi Windows OCR: {ex.Message}");
+            return new OcrRecognitionResult(false, string.Empty, preferredLanguage, LocalizationService.Format("err.ocr.failed", ex.Message));
         }
     }
 

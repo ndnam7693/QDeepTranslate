@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using QDeepTranslate.Services;
 
 namespace QDeepTranslate.Models;
 
@@ -15,61 +16,30 @@ public static class AppInfo
 
     public const string Author = "Nguyễn Đình Nam · 0349667693 · MEP Engineer";
 
-    public const string OriginNote = "Phát triển dựa trên nền tảng bản QTranslate đã hết hạn / ngừng phát triển.";
+    public const string AuthorName = "Nguyễn Đình Nam";
+    public const string AuthorRole = "MEP Engineer";
+    public const string AuthorPhone = "+84 349 667 693";
+    public const string AuthorEmail = "ndnam7693@gmail.com";
+    public const string AuthorWebsiteUrl = "https://mepfdesign.vn/lien-he/name-card-nam/";
+    public const string AuthorWebsiteDisplay = "mepfdesign.vn/lien-he/name-card-nam";
+    public const string GitHubRepoUrl = "https://github.com/ndnam7693/QDeepTranslate";
+    public const string GitHubRepoDisplay = "github.com/ndnam7693/QDeepTranslate";
+    public const string GitHubReleasesUrl = "https://github.com/ndnam7693/QDeepTranslate/releases";
+
+    public static string OriginNote => LocalizationService.Get("settings.about.origin_note");
 
     // Sau khi tao Repo tren GitHub, dien dang "ten-tai-khoan/ten-repo" (vi du: "namnh/QDeepTranslate")
     public const string DefaultGitHubRepo = "ndnam7693/QDeepTranslate";
 
-    public static IReadOnlyList<ChangelogEntry> Changelog { get; } = new[]
-    {
-        new ChangelogEntry(
-            "v1.0.3",
-            "2026-12-15",
-            "Lớp dịch thứ 2 song song, Zoom con lăn chuột & tối ưu AI Viết lại",
-            new[]
-            {
-                "Thêm Lớp dịch thứ 2 song song (EN → Lớp 1: VI | Lớp 2: JA), mặc định TẮT; tự đảo đa ngữ, đổi tay trực tiếp trên Popup, nút sao chép/thay thế riêng + ⧉2, phím tắt Ctrl+Alt+C / Ctrl+Alt+Enter và bật/tắt nhanh ở System Tray.",
-                "Thêm tùy chọn tự zoom to/nhỏ Popup bằng con lăn chuột không cần Ctrl (mặc định TẮT), zoom tạm thời và tự nhường cuộn dọc khi văn bản dài.",
-                "Giới hạn timeout/fallback Gemini tối đa 3 model trong 12s, cache danh sách model 10 phút, chống treo trạng thái đang tải.",
-                "Sửa lỗi chế độ Viết lại (Auto) tự dịch sang tiếng Anh khi câu tiếng Việt chứa thuật ngữ kỹ thuật tiếng Anh.",
-                "Bổ sung thông tin tác giả, ghi nhận nền tảng QTranslate cũ, nhóm cấu hình ngôn ngữ Lớp 1 & Lớp 2 kèm ví dụ trực tiếp và khung Changelog đầy đủ trong Tab Thông tin."
-            }),
-        new ChangelogEntry(
-            "v1.0.2",
-            "2026-12-14",
-            "Hỗ trợ Deskflow Client / Remote Desktop / Synergy",
-            new[]
-            {
-                "Lọc chữ ký OwnInjectedInputTag (0x51445401) trên dwExtraInfo, nhận đầy đủ thao tác bôi đen hiện icon và phím tắt (Ctrl+C+C, Ctrl+Q, Ctrl+Shift+Q, Alt+W) qua Deskflow / RDP / Synergy.",
-                "Khắc phục hiển thị dung lượng MB trong kịch bản đóng gói build_installer.ps1."
-            }),
-        new ChangelogEntry(
-            "v1.0.1",
-            "2026-12-14",
-            "Bộ cài Inno Setup, Dark Mode 100%, Glossary 2 chiều & GridSplitter",
-            new[]
-            {
-                "Hoàn thiện bộ cài đặt Inno Setup ổ C:, AppDataPaths tách dữ liệu người dùng và biểu tượng .ico đa độ phân giải.",
-                "Đồng bộ Dark Mode 100% cho cả Popup & 5 Tab Cài đặt; thêm GridSplitter kéo chia ô Nguồn/Đích và tự mở rộng khung tới 78% màn hình.",
-                "Nâng cấp Glossary đối chiếu 2 chiều (EN/JA ↔ VI) kèm nút + Thêm nhanh trong Tab 3; Updater hỗ trợ đường dẫn UTF-8."
-            }),
-        new ChangelogEntry(
-            "v1.0.0",
-            "2026-12-14",
-            "Phát hành bản Standalone đầu tiên (.NET 8 WPF Native)",
-            new[]
-            {
-                "Hỗ trợ đa màn hình DPI hỗn hợp (PerMonitorV2), Ctrl+C+C, Ctrl+Q, Ctrl+Shift+Q, Alt+Q (OCR), Alt+W (Viết lại 4 văn phong + Diff) và icon nổi khi bôi đen.",
-                "Tích hợp Google, Bing, AI (Gemini/OpenAI) và từ điển chuyên ngành MEP (glossary.xlsx)."
-            })
-    };
+    public static IReadOnlyList<ChangelogEntry> Changelog => LocalizationService.GetChangelog();
 
-    public static string FormatFullChangelog()
+    public static string FormatFullChangelog(string? langOverride = null)
     {
+        var items = LocalizationService.GetChangelog(langOverride);
         var sb = new StringBuilder();
-        for (int i = 0; i < Changelog.Count; i++)
+        for (int i = 0; i < items.Count; i++)
         {
-            var item = Changelog[i];
+            var item = items[i];
             if (i > 0) sb.AppendLine();
             sb.AppendLine($"[{item.Version}] {item.Date} — {item.Summary}");
             foreach (var h in item.Highlights)
