@@ -237,7 +237,11 @@ public static class UpdateService
 
             progress?.Report(100);
 
-            string scriptContent = BuildUpdateBatchScript(Environment.ProcessId, tempExe, currentExe);
+            string scriptContent = BuildUpdateBatchScript(
+                Environment.ProcessId,
+                tempExe,
+                currentExe,
+                IsInstallerAssetUrl(downloadUrl));
             await File.WriteAllTextAsync(tempCmd, scriptContent, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), ct);
 
             bool needsElevation = AppDataPaths.IsProtectedProgramFilesDirectory(Path.GetDirectoryName(currentExe));
@@ -262,7 +266,20 @@ public static class UpdateService
         }
     }
 
-    public static string BuildUpdateBatchScript(int pid, string tempExePath, string currentExePath)
+    public static bool IsInstallerAssetUrl(string? urlOrFileName)
+    {
+        if (string.IsNullOrWhiteSpace(urlOrFileName)) return false;
+        string withoutQuery = urlOrFileName.Split('?', '#')[0];
+        string fileName = Path.GetFileName(withoutQuery);
+        return fileName.Contains("setup", StringComparison.OrdinalIgnoreCase) &&
+               fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string BuildUpdateBatchScript(
+        int pid,
+        string tempExePath,
+        string currentExePath,
+        bool isInstaller = false)
     {
         var script = new StringBuilder();
         script.AppendLine("@echo off");
@@ -279,7 +296,15 @@ public static class UpdateService
         script.AppendLine("  goto waitloop");
         script.AppendLine(")");
         script.AppendLine(":apply");
-        script.AppendLine($"move /Y \"{tempExePath}\" \"{currentExePath}\" >NUL");
+        if (isInstaller)
+        {
+            script.AppendLine($"start \"\" /WAIT \"{tempExePath}\" /VERYSILENT /NORESTART /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS");
+            script.AppendLine($"del /F /Q \"{tempExePath}\" >NUL 2>&1");
+        }
+        else
+        {
+            script.AppendLine($"move /Y \"{tempExePath}\" \"{currentExePath}\" >NUL");
+        }
         script.AppendLine($"start \"\" \"{currentExePath}\"");
         script.AppendLine("del \"%~f0\"");
         return script.ToString();

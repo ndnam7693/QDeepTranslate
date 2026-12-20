@@ -11,7 +11,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>QDeepTranslate</AssemblyName>
     <RootNamespace>QDeepTranslate</RootNamespace>
-    <Version>1.0.4</Version>
+    <Version>1.0.5</Version>
     <Authors>Nguyễn Đình Nam (MEP Engineer)</Authors>
     <ApplicationIcon>Assets\QDeepTranslate.ico</ApplicationIcon>
     <Description>Lightweight portable translator with multi-monitor DPI awareness, multi-engine translation, OCR, and Excel/CSV glossary.</Description>

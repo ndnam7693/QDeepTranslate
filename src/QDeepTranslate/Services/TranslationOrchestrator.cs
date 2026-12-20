@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using QDeepTranslate.Models;
 using QDeepTranslate.Services.Engines;
@@ -90,22 +91,22 @@ public sealed class TranslationOrchestrator
             ? await ai.TranslateAsync(request, onStatus, ct)
             : await engine.TranslateAsync(request, ct);
 
-        // Automatic fallback from Google -> Bing if Google fails (e.g. temporary rate limit)
-        if (!result.Success && string.Equals(engineName, "Google", StringComparison.OrdinalIgnoreCase))
+        // Automatic multi-tier fallback: Google <-> Bing, then configured AI engine
+        if (!result.Success &&
+            (string.Equals(engineName, "Google", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(engineName, "Bing", StringComparison.OrdinalIgnoreCase)))
         {
-            var fallback = await _engines["Bing"].TranslateAsync(request, ct);
+            string secondaryName = string.Equals(engineName, "Google", StringComparison.OrdinalIgnoreCase) ? "Bing" : "Google";
+            var fallback = await _engines[secondaryName].TranslateAsync(request, ct);
             if (fallback.Success)
             {
-                result = new TranslationResult
-                {
-                    Success = true,
-                    TranslatedText = fallback.TranslatedText,
-                    DetectedSourceLanguage = fallback.DetectedSourceLanguage,
-                    TargetLanguage = fallback.TargetLanguage,
-                    EngineUsed = "Bing (Fallback)",
-                    UsedFallback = true,
-                    MatchedGlossary = glossaryMatches
-                };
+                result = WithFallbackLabel(fallback, $"{secondaryName} (Fallback)", glossaryMatches);
+            }
+            else if (_aiEngine.IsConfigured() && !ct.IsCancellationRequested)
+            {
+                var aiFallback = await _aiEngine.TranslateAsync(request, onStatus, ct);
+                if (aiFallback.Success)
+                    result = WithFallbackLabel(aiFallback, "AI (Fallback)", glossaryMatches);
             }
         }
 
@@ -214,10 +215,31 @@ public sealed class TranslationOrchestrator
         return await _aiEngine.TranslateImageAsync(pngBytes, targetLang, hintGlossary, ct);
     }
 
+    private static TranslationResult WithFallbackLabel(
+        TranslationResult source,
+        string engineLabel,
+        IReadOnlyList<GlossaryEntry> glossaryMatches) => new()
+    {
+        Success = true,
+        TranslatedText = source.TranslatedText,
+        DetectedSourceLanguage = source.DetectedSourceLanguage,
+        TargetLanguage = source.TargetLanguage,
+        EngineUsed = engineLabel,
+        UsedFallback = true,
+        MatchedGlossary = glossaryMatches
+    };
+
     private static HttpClient CreateHttpClient()
     {
-        var client = new HttpClient();
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) QDeepTranslate/1.0");
+        var handler = new HttpClientHandler
+        {
+            UseCookies = true,
+            CookieContainer = new CookieContainer(),
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+        };
+        var client = new HttpClient(handler);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
         return client;
     }
 }

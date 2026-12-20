@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -129,7 +130,7 @@ public partial class SettingsWindow : Window
         SelectComboByTag(CmbSecondLayerLang, s.SecondLayerTargetLanguage);
         CmbSecondLayerLang.IsEnabled = s.EnableSecondTranslationLayer;
         _suppressLangRoutingPreview = false;
-        TxtFontSize.Text = s.PopupFontSize.ToString("0.#");
+        TxtFontSize.Text = s.PopupFontSize.ToString("0.#", CultureInfo.InvariantCulture);
         ChkShowSourcePreview.IsChecked = s.ShowSourcePreview;
         ChkEnableWheelZoom.IsChecked = s.EnableWheelZoomOnPopup;
         ChkRunAtStartup.IsChecked = IsStartupEnabled();
@@ -489,7 +490,7 @@ public partial class SettingsWindow : Window
             System.Windows.MessageBox.Show(LocalizationService.Get("settings.val.autohide"), AppInfo.AppName);
             return;
         }
-        if (!double.TryParse(TxtFontSize.Text.Trim(), out double fs) || fs < 11 || fs > 26)
+        if (!TryParsePopupFontSize(TxtFontSize.Text, out double fs))
         {
             System.Windows.MessageBox.Show(LocalizationService.Get("settings.val.fontsize"), AppInfo.AppName);
             return;
@@ -653,6 +654,18 @@ public partial class SettingsWindow : Window
 
     private void QrCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
         OpenUrl(AppInfo.AuthorWebsiteUrl);
+
+    public static bool TryParsePopupFontSize(string? raw, out double fontSize)
+    {
+        fontSize = 0;
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        string normalized = raw.Trim().Replace(',', '.');
+        return double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out fontSize) &&
+               !double.IsNaN(fontSize) &&
+               !double.IsInfinity(fontSize) &&
+               fontSize >= 11.0 &&
+               fontSize <= 26.0;
+    }
 
     private static bool IsStartupEnabled()
     {

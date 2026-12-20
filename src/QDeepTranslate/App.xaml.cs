@@ -117,6 +117,7 @@ public partial class App : Wpf.Application
                 _secondLayerToggleItem.Checked = updated.EnableSecondTranslationLayer;
             _suppressTrayToggleEvent = false;
             RefreshTrayLocalization();
+            _popup?.RefreshFromSettings();
             if (_trayIcon != null)
                 _trayIcon.Text = $"{Models.AppInfo.AppName} ({updated.DoubleTapHotkey})";
         };

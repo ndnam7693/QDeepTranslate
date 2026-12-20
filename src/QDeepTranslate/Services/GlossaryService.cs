@@ -71,6 +71,8 @@ public sealed class GlossaryService : IDisposable
 
         ActiveFilePath = path;
         var parsed = LoadEntries(path);
+        if (parsed == null)
+            return;
 
         // Sort longest-match-first so multi-word terms take priority
         parsed = parsed
@@ -162,7 +164,6 @@ public sealed class GlossaryService : IDisposable
             updatedEntries.Add(new GlossaryEntry(cleanSrc, cleanTgt, cleanNote));
             updatedEntries = updatedEntries.OrderByDescending(e => e.Source.Length).ToList();
             compiled = updatedEntries.Select(CompileEntry).ToList();
-            _compiled = compiled;
         }
 
         try
@@ -183,6 +184,11 @@ public sealed class GlossaryService : IDisposable
         catch
         {
             return false;
+        }
+
+        lock (_sync)
+        {
+            _compiled = compiled;
         }
 
         Interlocked.Increment(ref _version);
@@ -232,7 +238,7 @@ public sealed class GlossaryService : IDisposable
         return compiledRegex?.IsMatch(text) ?? false;
     }
 
-    private static List<GlossaryEntry> LoadEntries(string path)
+    private static List<GlossaryEntry>? LoadEntries(string path)
     {
         var results = new List<GlossaryEntry>();
         try
@@ -254,12 +260,13 @@ public sealed class GlossaryService : IDisposable
                     results.Add(new GlossaryEntry(src.Trim(), tgt.Trim(), note.Trim()));
                 }
             }
+            return results;
         }
         catch
         {
             // Keep previous glossary in memory if file is temporarily mid-save
+            return null;
         }
-        return results;
     }
 
     private static string ExtractCol(IDictionary<string, object> row, params string[] candidates)

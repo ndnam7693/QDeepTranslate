@@ -200,6 +200,7 @@
     "err.deepl.unsupported_target": "DeepL chưa hỗ trợ mã ngôn ngữ đích '{0}' trên gói hiện tại.",
     "err.deepl.api": "Lỗi DeepL: {0}",
     "err.google.api": "Lỗi Google Translate: {0}",
+    "err.google.rate_limit": "Google đang giới hạn tần suất tạm thời (HTTP 429). Hãy thử lại sau vài giây hoặc chuyển sang Bing / AI.",
     "err.ocr.lang_missing": "Máy chưa cài gói Windows OCR cho '{0}'. Hãy chuyển sang AI Vision OCR.",
     "err.ocr.no_pack": "Không tìm thấy gói Windows OCR nào trên máy. Hãy dùng AI Vision OCR.",
     "err.ocr.failed": "Lỗi Windows OCR: {0}",
@@ -238,6 +239,17 @@
     "qc.demo.release_notes": "• Cải thiện tốc độ dịch & viết lại câu AI (~1s)\n• Tự động nhận diện văn bản đa ngữ\n• Giữ nguyên settings.json (API Key) và glossary.xlsx khi cập nhật"
   },
   "changelog": [
+    {
+      "version": "v1.0.5",
+      "date": "2026-12-20",
+      "summary": "Chống Google HTTP 429 đa điểm, phục hồi Bing ttranslatev3 & vá 8 lỗi vận hành",
+      "highlights": [
+        "Google Dịch miễn phí nâng cấp 3 endpoint xoay vòng (gtx / dict-chrome / at) kèm cooldown 60s khi gặp HTTP 429 và chuyển dự phòng mượt giữa Google ↔ Bing → AI (nếu đã cấu hình API Key).",
+        "Khôi phục hoàn toàn Bing Dịch miễn phí qua phiên ttranslatev3 mới thay endpoint cũ đã đóng, tự chia đoạn văn bản dài <= 900 ký tự và lọc cảnh báo quá hạn ngạch từ MyMemory.",
+        "Sửa lỗi bộ tự cập nhật để chạy trực tiếp gói *Setup*.exe với chế độ silent giữ nguyên settings.json / glossary.xlsx và bảo vệ dữ liệu Glossary khi file Excel đang được mở.",
+        "Khắc phục đồng loạt 6 lỗi UI/UX: phân tách dấu thập phân cỡ chữ độc lập locale, hủy OCR bằng chuột phải/Alt+F4, hiện Lớp 2 khi mở Popup trống, thoát chế độ Viết lại về Dịch đúng, cập nhật nóng Popup từ Cài đặt và chống race nút sao chép."
+      ]
+    },
     {
       "version": "v1.0.4",
       "date": "2026-12-19",

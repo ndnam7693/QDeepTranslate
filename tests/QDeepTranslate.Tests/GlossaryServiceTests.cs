@@ -84,6 +84,46 @@ public sealed class GlossaryServiceTests : IDisposable
         Assert.Contains(forwardAfterAdd, m => m.Source == "VRF" && m.Target == "Điều hòa trung tâm VRF");
     }
 
+    [Fact]
+    public void Reload_PreservesInMemoryTerms_WhenFileIsTemporarilyLocked()
+    {
+        var xlsxPath = Path.Combine(_tempDir, "glossary.xlsx");
+        MiniExcel.SaveAs(xlsxPath, new[]
+        {
+            new { Source = "Chiller", Target = "Máy làm lạnh nước", Note = "HVAC" },
+            new { Source = "AHU", Target = "Bộ xử lý không khí", Note = "HVAC" }
+        });
+
+        using var svc = new GlossaryService(_tempDir, "glossary.xlsx", watchForChanges: false);
+        Assert.Equal(2, svc.Count);
+
+        using (var exclusiveLock = new FileStream(xlsxPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            svc.Reload();
+            Assert.Equal(2, svc.Count);
+            Assert.NotEmpty(svc.FindMatches("Check Chiller pressure"));
+        }
+    }
+
+    [Fact]
+    public void AddOrUpdateEntry_DoesNotMutateInMemoryGlossary_WhenFileWriteFails()
+    {
+        var xlsxPath = Path.Combine(_tempDir, "glossary.xlsx");
+        MiniExcel.SaveAs(xlsxPath, new[]
+        {
+            new { Source = "AHU", Target = "Bộ xử lý không khí", Note = "HVAC" }
+        });
+
+        using var svc = new GlossaryService(_tempDir, "glossary.xlsx", watchForChanges: false);
+
+        using var exclusiveLock = new FileStream(xlsxPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        bool ok = svc.AddOrUpdateEntry("VRF", "Điều hòa trung tâm VRF", "HVAC");
+
+        Assert.False(ok);
+        Assert.Equal(1, svc.Count);
+        Assert.Empty(svc.FindMatches("Verify VRF outdoor unit."));
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_tempDir, recursive: true); } catch { }

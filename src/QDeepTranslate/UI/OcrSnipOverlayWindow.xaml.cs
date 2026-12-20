@@ -153,8 +153,15 @@ public partial class OcrSnipOverlayWindow : Window
             _onCancelled();
     }
 
+    private void OverlayCanvas_MouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        _onCancelled();
+    }
+
     protected override void OnClosed(EventArgs e)
     {
+        _onCancelled();
         _physicalScreenshot.Dispose();
         base.OnClosed(e);
     }
@@ -170,7 +177,6 @@ public static class OcrSnipCoordinator
         bool finished = false;
 
         var cursor = MonitorDpiHelper.GetCursorPhysicalPosition();
-        var activeMonitor = MonitorDpiHelper.GetMonitorAtPhysicalPoint(cursor.X, cursor.Y);
         var monitors = MonitorDpiHelper.EnumerateMonitors();
 
         void CloseAll()

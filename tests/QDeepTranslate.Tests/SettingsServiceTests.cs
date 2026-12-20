@@ -1,6 +1,7 @@
 using System.IO;
 using QDeepTranslate.Models;
 using QDeepTranslate.Services;
+using QDeepTranslate.UI;
 using Xunit;
 
 namespace QDeepTranslate.Tests;
@@ -116,6 +117,27 @@ public sealed class SettingsServiceTests : IDisposable
         loaded.Save(loaded.Current);
         var reloaded = new SettingsService(_tempDir);
         Assert.Equal("en", reloaded.Current.UiLanguage);
+    }
+
+    [Fact]
+    public void TryParsePopupFontSize_AcceptsDotAndCommaDecimalsRegardlessOfCulture()
+    {
+        Assert.True(SettingsWindow.TryParsePopupFontSize("13.5", out double fDot));
+        Assert.Equal(13.5, fDot);
+
+        Assert.True(SettingsWindow.TryParsePopupFontSize("13,5", out double fComma));
+        Assert.Equal(13.5, fComma);
+
+        Assert.True(SettingsWindow.TryParsePopupFontSize(" 11 ", out double fMin));
+        Assert.Equal(11.0, fMin);
+
+        Assert.True(SettingsWindow.TryParsePopupFontSize("26", out double fMax));
+        Assert.Equal(26.0, fMax);
+
+        Assert.False(SettingsWindow.TryParsePopupFontSize("10.5", out _));
+        Assert.False(SettingsWindow.TryParsePopupFontSize("26.5", out _));
+        Assert.False(SettingsWindow.TryParsePopupFontSize("abc", out _));
+        Assert.False(SettingsWindow.TryParsePopupFontSize("", out _));
     }
 
     public void Dispose()

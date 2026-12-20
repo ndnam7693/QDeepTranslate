@@ -200,6 +200,7 @@
     "err.deepl.unsupported_target": "DeepL does not support target language '{0}' on your current plan.",
     "err.deepl.api": "DeepL error: {0}",
     "err.google.api": "Google Translate error: {0}",
+    "err.google.rate_limit": "Google temporarily rate-limited requests (HTTP 429). Please retry in a few seconds or switch to Bing / AI.",
     "err.ocr.lang_missing": "Windows OCR pack for '{0}' is not installed. Please switch to AI Vision OCR.",
     "err.ocr.no_pack": "No Windows OCR pack installed on this PC. Please use AI Vision OCR.",
     "err.ocr.failed": "Windows OCR error: {0}",
@@ -238,6 +239,17 @@
     "qc.demo.release_notes": "• Faster AI translation & rewriting latency (~1s)\n• Automatic multilingual technical context detection\n• Preserves settings.json (API Keys) and glossary.xlsx during update"
   },
   "changelog": [
+    {
+      "version": "v1.0.5",
+      "date": "2026-12-20",
+      "summary": "Anti-429 Google Multi-Endpoint Failover, Bing ttranslatev3 Recovery & 8 Stability Fixes",
+      "highlights": [
+        "Upgraded free Google Translate with 3-endpoint failover (gtx / dict-chrome / at), 60s HTTP 429/403 cooldown, and automatic Google ↔ Bing → AI fallback (when API Key is configured).",
+        "Restored free Bing Translate via www.bing.com ttranslatev3 session replacing deprecated auth endpoint, with 900-char chunking and MyMemory quota-warning filtering.",
+        "Fixed auto-updater to run downloaded *Setup*.exe installers silently while preserving settings.json / glossary.xlsx, and protected Glossary reload/save when Excel holds a file lock.",
+        "Fixed 6 UI/UX edge cases: locale-independent font size parsing, OCR right-click/Alt+F4 cancel, empty-input Layer 2 visibility, Write-to-Translate routing reset, live Settings-to-Popup refresh, and copy checkmark race."
+      ]
+    },
     {
       "version": "v1.0.4",
       "date": "2026-12-19",

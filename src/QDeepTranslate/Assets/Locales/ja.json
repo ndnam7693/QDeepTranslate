@@ -200,6 +200,7 @@
     "err.deepl.unsupported_target": "現在のプランでは DeepL 出力言語 '{0}' に対応していません。",
     "err.deepl.api": "DeepL エラー: {0}",
     "err.google.api": "Google 翻訳エラー: {0}",
+    "err.google.rate_limit": "Google の一時的なリクエスト制限 (HTTP 429) に達しました。数秒後に再試行するか、Bing / AI に切り替えてください。",
     "err.ocr.lang_missing": "'{0}' の Windows OCR パックが未導入です。AI Vision OCR に切り替えてください。",
     "err.ocr.no_pack": "Windows OCR パックが見つかりません。AI Vision OCR をご利用ください。",
     "err.ocr.failed": "Windows OCR エラー: {0}",
@@ -238,6 +239,17 @@
     "qc.demo.release_notes": "• AI 翻訳・リライト応答速度を改善 (~1秒)\n• 多言語混在テキストの自動判定精度を向上\n• 更新時に settings.json (APIキー) と glossary.xlsx を自動保持"
   },
   "changelog": [
+    {
+      "version": "v1.0.5",
+      "date": "2026-12-20",
+      "summary": "Google HTTP 429 対策マルチエンドポイント切替、Bing ttranslatev3 復旧 & 8件の不具合修正",
+      "highlights": [
+        "無料 Google 翻訳に 3 エンドポイント自動切替 (gtx / dict-chrome / at) と HTTP 429/403 時の 60秒クールダウンを追加し、Google ↔ Bing → AI (API キー設定時) フォールバックに対応。",
+        "廃止された認証先を新 Bing ttranslatev3 セッションへ置換して完全復旧し、900文字分割翻訳と MyMemory クォータ警告フィルタを実装。",
+        "自動アップデータが *Setup*.exe をサイレント実行して settings.json / glossary.xlsx を安全に引き継ぐよう修正し、Excel でファイル使用中の用語集リロード・保存エラーを防止。",
+        "6件の UI/UX 不具合を修正: ロケール非依存の文字サイズ解析、OCR 右クリック/Alt+F4 キャンセル、空入力時の第2層表示、リライトからの自動翻訳復帰、設定保存後の Popup 即時反映、コピー表示競合。"
+      ]
+    },
     {
       "version": "v1.0.4",
       "date": "2026-12-19",

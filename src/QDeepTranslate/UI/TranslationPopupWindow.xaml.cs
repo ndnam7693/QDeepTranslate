@@ -41,6 +41,7 @@ public partial class TranslationPopupWindow : Window
     private PhysicalPoint _anchorPoint;
     private CancellationTokenSource? _activeCts;
     private CancellationTokenSource? _activeLayer2Cts;
+    private readonly Dictionary<System.Windows.Controls.Button, int> _copyFeedbackSeq = new();
     private int _layer1RequestVersion;
     private int _layer2RequestVersion;
 
@@ -125,6 +126,7 @@ public partial class TranslationPopupWindow : Window
         SetTargetLangCombo(_currentTargetLang);
         SetLayer2TargetLangCombo(_currentLayer2TargetLang);
         UpdateModeUi();
+        SetSecondLayerVisibility(IsSecondLayerActive);
 
         TxtSourcePreview.Text = _currentSourceText;
         SetSourcePanelVisibility(_settings.Current.ShowSourcePreview || focusInput);
@@ -162,6 +164,8 @@ public partial class TranslationPopupWindow : Window
     {
         _isWriteMode = true;
         _userDraggedWindow = false;
+        _manualTargetLangOverride = false;
+        _manualLayer2LangOverride = false;
         _showCleanWriteText = false;
         _activeLayer2Cts?.Cancel();
         _currentEngine = "Write";
@@ -907,6 +911,23 @@ public partial class TranslationPopupWindow : Window
         ApplyCloseButtonTooltip();
     }
 
+    public void RefreshFromSettings()
+    {
+        if (!IsVisible) return;
+
+        ApplyThemeAndFonts();
+        SetSourcePanelVisibility(_settings.Current.ShowSourcePreview);
+        UpdateModeUi();
+
+        if (!_isWriteMode)
+        {
+            bool layer2Active = IsSecondLayerActive;
+            SetSecondLayerVisibility(layer2Active);
+            if (layer2Active && !string.IsNullOrWhiteSpace(_currentSourceText) && string.IsNullOrWhiteSpace(_lastCleanLayer2Text))
+                _ = ExecuteLayer2TranslationAsync();
+        }
+    }
+
     private void UpdateModeUi()
     {
         bool dark = string.Equals(_settings.Current.Theme, "Dark", StringComparison.OrdinalIgnoreCase);
@@ -1024,6 +1045,25 @@ public partial class TranslationPopupWindow : Window
         {
             _isWriteMode = false;
             _currentEngine = engine;
+            if (!string.IsNullOrWhiteSpace(_currentSourceText))
+            {
+                if (!_manualTargetLangOverride)
+                {
+                    _currentTargetLang = LanguageDetector.ResolveTargetLanguage(
+                        _currentSourceText,
+                        _settings.Current.PrimaryTargetLanguage,
+                        _settings.Current.SecondaryTargetLanguage);
+                    SetTargetLangCombo(_currentTargetLang);
+                }
+                if (!_manualLayer2LangOverride)
+                {
+                    _currentLayer2TargetLang = LanguageDetector.ResolveSecondTargetLanguage(
+                        _currentSourceText,
+                        _currentTargetLang,
+                        _settings.Current.SecondLayerTargetLanguage);
+                    SetLayer2TargetLangCombo(_currentLayer2TargetLang);
+                }
+            }
             UpdateModeUi();
             SetSecondLayerVisibility(IsSecondLayerActive);
             RenderResultBody();
@@ -1131,9 +1171,12 @@ public partial class TranslationPopupWindow : Window
             return;
 
         await _clipboard.SetClipboardTextAsync(text);
+        int seq = _copyFeedbackSeq.TryGetValue(btn, out int prev) ? prev + 1 : 1;
+        _copyFeedbackSeq[btn] = seq;
         btn.Content = "✓";
         await Task.Delay(900);
-        btn.Content = restoreGlyph;
+        if (_copyFeedbackSeq.TryGetValue(btn, out int latest) && latest == seq)
+            btn.Content = restoreGlyph;
     }
 
     private async Task ReplaceWithTextAsync(string text)
@@ -1415,6 +1458,25 @@ public partial class TranslationPopupWindow : Window
             }
 
             _currentSourceText = TxtSourcePreview.Text.Trim();
+            if (string.IsNullOrWhiteSpace(_currentSourceText))
+            {
+                _activeCts?.Cancel();
+                _activeLayer2Cts?.Cancel();
+                _lastCleanResultText = string.Empty;
+                _lastResultSuccess = false;
+                _lastCleanLayer2Text = string.Empty;
+                _lastLayer2Success = false;
+                TxtLoading.Visibility = Visibility.Collapsed;
+                TxtLoadingLayer2.Visibility = Visibility.Collapsed;
+                TxtResult.Text = LocalizationService.Get(_isWriteMode ? "popup.placeholder.rewrite" : "popup.placeholder.translate");
+                TxtResultLayer2.Text = string.Empty;
+                GlossaryItemsControl.ItemsSource = null;
+                GlossaryStripBorder.Visibility = Visibility.Collapsed;
+                BtnOpenApiSettings.Visibility = Visibility.Collapsed;
+                RenderResultBody();
+                return;
+            }
+
             if (_isWriteMode)
             {
                 await ExecuteRewriteAsync();

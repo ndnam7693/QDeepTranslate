@@ -16,7 +16,8 @@
                 Background="#55000000"
                 MouseLeftButtonDown="OverlayCanvas_MouseLeftButtonDown"
                 MouseMove="OverlayCanvas_MouseMove"
-                MouseLeftButtonUp="OverlayCanvas_MouseLeftButtonUp">
+                MouseLeftButtonUp="OverlayCanvas_MouseLeftButtonUp"
+                MouseRightButtonDown="OverlayCanvas_MouseRightButtonDown">
 
             <Border x:Name="SelectionBox"
                     Visibility="Collapsed"

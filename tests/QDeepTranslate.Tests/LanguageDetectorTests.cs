@@ -101,6 +101,7 @@ public sealed class LanguageDetectorTests
         Assert.Equal("https://github.com/ndnam7693/QDeepTranslate/releases", AppInfo.GitHubReleasesUrl);
 
         string changelog = AppInfo.FormatFullChangelog();
+        Assert.Contains("v1.0.5", changelog);
         Assert.Contains("v1.0.4", changelog);
         Assert.Contains("v1.0.3", changelog);
         Assert.Contains("v1.0.2", changelog);
