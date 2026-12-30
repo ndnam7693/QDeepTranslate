@@ -11,6 +11,7 @@ public sealed class TranslationOrchestrator
     private readonly GlossaryService _glossary;
     private readonly Dictionary<string, ITranslationEngine> _engines;
     private readonly AiLlmEngine _aiEngine;
+    private readonly JapaneseStudyService _japaneseStudy;
 
     private readonly Dictionary<string, TranslationResult> _cache = new();
     private readonly LinkedList<string> _cacheOrder = new();
@@ -26,6 +27,7 @@ public sealed class TranslationOrchestrator
         var google = new GoogleFreeEngine(http);
         var bing = new BingFreeEngine(http);
         _aiEngine = new AiLlmEngine(http, settings);
+        _japaneseStudy = new JapaneseStudyService(http, settings, _aiEngine, bing);
 
         _engines = new Dictionary<string, ITranslationEngine>(StringComparer.OrdinalIgnoreCase)
         {
@@ -38,6 +40,16 @@ public sealed class TranslationOrchestrator
     }
 
     public AiLlmEngine AiEngine => _aiEngine;
+
+    public Task<JapaneseStudyResult> AnalyzeJapaneseStudyAsync(string japaneseText, CancellationToken ct = default) =>
+        _japaneseStudy.AnalyzeAsync(japaneseText, ct);
+
+    public Task<JapaneseStudyResult> AnalyzeJapaneseStudyAsync(
+        string japaneseText,
+        bool includeRomaji,
+        bool includeKeywords,
+        CancellationToken ct = default) =>
+        _japaneseStudy.AnalyzeAsync(japaneseText, includeRomaji, includeKeywords, ct);
 
     public ITranslationEngine GetEngine(string name) =>
         _engines.TryGetValue(name, out var eng) ? eng : _engines["Google"];

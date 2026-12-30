@@ -148,6 +148,16 @@
     "settings.appearance.show_source_preview": "Show editable source text box at top of Popup",
     "settings.appearance.enable_wheel_zoom": "Zoom font/window via mouse wheel over header or result (without Ctrl)",
     "settings.appearance.enable_wheel_zoom_tooltip": "Temporary session zoom; automatically yields mouse wheel to vertical scrolling on long text",
+    "settings.appearance.enable_ja_romaji": "Standard Romaji sentence layer: show Hepburn Romaji under Japanese text",
+    "settings.appearance.enable_ja_romaji_tooltip": "Shows a dedicated readable Hepburn Romaji sentence box with its own Copy button under JA translations (Layer 1/2) and under Japanese source text",
+    "settings.appearance.enable_ja_study": "Japanese keyword chips: extract 3-6 study keywords with Romaji & short meaning",
+    "settings.appearance.enable_ja_study_tooltip": "Shows 3-6 clickable study keyword chips under JA translations (Layer 1/2) and Japanese source text (uses AI when API Key is set, falls back to free Google/Bing)",
+    "popup.ja_romaji.label": "Romaji",
+    "popup.ja_romaji.copy_tooltip": "Copy Romaji sentence",
+    "popup.ja_romaji.loading": "Generating Romaji...",
+    "popup.ja_study.loading": "Extracting keywords & Romaji...",
+    "popup.ja_study.copy_tooltip": "Click to copy: {0}",
+    "popup.ja_study.copied": "Copied",
     "settings.appearance.run_at_startup": "Run at Windows startup",
     "settings.appearance.excluded_label": "Exclude apps from floating icon (comma-separated, without .exe):",
 
@@ -239,6 +249,17 @@
     "qc.demo.release_notes": "• Faster AI translation & rewriting latency (~1s)\n• Automatic multilingual technical context detection\n• Preserves settings.json (API Keys) and glossary.xlsx during update"
   },
   "changelog": [
+    {
+      "version": "v1.0.6",
+      "date": "2026-12-30",
+      "summary": "Compact 1-Row Red Standard Hepburn Romaji Layer, Mandatory Vietnamese Keyword Chips & Two-Way JA Study",
+      "highlights": [
+        "Added two independent toggles (default OFF) in Settings → Tab 4: Standard Hepburn Romaji sentence layer (ASCII ou/uu/aa/ii/ee) and Japanese keyword chips.",
+        "Redesigned Romaji into a slim 1-row high-contrast red strip (~3 pt smaller than main translation) with its own Copy ⧉ button while keeping ⧉ / ⧉2 strictly clean translation text.",
+        "Enforced complete 3-part 10 pt clickable keyword chips (Term · romaji + Vietnamese meaning), including short Hiragana words, with Bing backfill and strict completeness filtering.",
+        "Activated bidirectionally under JA target layers (Layer 1/2) and Japanese source text, using AI when configured with automatic Google dt=rm → Bing ttransliteratev3 → offline Kana fallback and subset-reusing LRU cache."
+      ]
+    },
     {
       "version": "v1.0.5",
       "date": "2026-12-20",

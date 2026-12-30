@@ -253,6 +253,102 @@ public sealed class BingFreeEngine : ITranslationEngine
         Interlocked.CompareExchange(ref _cachedSession, null, expired);
     }
 
+    public Task<string?> TransliterateJapaneseToRomajiAsync(string japaneseText, CancellationToken ct = default) =>
+        TransliterateJapaneseToRomajiCoreAsync(japaneseText, allowRetryFreshSession: true, ct);
+
+    private async Task<string?> TransliterateJapaneseToRomajiCoreAsync(
+        string japaneseText,
+        bool allowRetryFreshSession,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(japaneseText))
+            return null;
+
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(5));
+
+            var session = await GetOrRefreshSessionAsync(forceRefresh: false, cts.Token);
+            if (session == null)
+                return null;
+
+            int seq = Interlocked.Increment(ref _requestSeq);
+            string url = $"{session.Origin}/ttransliteratev3?isVertical=1&IG={Uri.EscapeDataString(session.Ig)}&IID={Uri.EscapeDataString(session.Iid)}.{seq}";
+
+            using var form = new FormUrlEncodedContent(new[]
+            {
+                new KeyValuePair<string, string>("language", "ja"),
+                new KeyValuePair<string, string>("fromScript", "Jpan"),
+                new KeyValuePair<string, string>("toScript", "Latn"),
+                new KeyValuePair<string, string>("text", japaneseText),
+                new KeyValuePair<string, string>("token", session.Token),
+                new KeyValuePair<string, string>("key", session.Key)
+            });
+            using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+            req.Headers.TryAddWithoutValidation("Referer", $"{session.Origin}/translator");
+
+            using var resp = await _http.SendAsync(req, cts.Token);
+            if (!resp.IsSuccessStatusCode)
+            {
+                if (allowRetryFreshSession && (int)resp.StatusCode is 401 or 403 or 429)
+                {
+                    InvalidateSession(session);
+                    return await TransliterateJapaneseToRomajiCoreAsync(japaneseText, allowRetryFreshSession: false, ct);
+                }
+                return null;
+            }
+
+            var json = await resp.Content.ReadAsStringAsync(cts.Token);
+            var parsed = ParseBingTransliterateResponse(json);
+            if (!string.IsNullOrWhiteSpace(parsed))
+                return parsed;
+
+            if (allowRetryFreshSession && json.Contains("statusCode", StringComparison.OrdinalIgnoreCase) &&
+                !json.Contains("\"statusCode\":400", StringComparison.OrdinalIgnoreCase))
+            {
+                InvalidateSession(session);
+                return await TransliterateJapaneseToRomajiCoreAsync(japaneseText, allowRetryFreshSession: false, ct);
+            }
+
+            return null;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static string? ParseBingTransliterateResponse(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Array || root.GetArrayLength() == 0)
+                return null;
+
+            var first = root[0];
+            if (first.ValueKind != JsonValueKind.Object ||
+                !first.TryGetProperty("text", out var txtProp) ||
+                txtProp.ValueKind != JsonValueKind.String)
+            {
+                return null;
+            }
+
+            string text = (txtProp.GetString() ?? string.Empty).Trim();
+            return string.IsNullOrWhiteSpace(text) ? null : text;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public static IReadOnlyList<string> SplitIntoChunks(string text, int maxChunkLength = MaxChunkChars)
     {
         if (string.IsNullOrEmpty(text) || text.Length <= maxChunkLength)

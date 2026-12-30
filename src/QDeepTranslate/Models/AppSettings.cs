@@ -27,6 +27,8 @@ public sealed class AppSettings
     public string SecondaryTargetLanguage { get; set; } = "en";
     public bool EnableSecondTranslationLayer { get; set; } = false;
     public string SecondLayerTargetLanguage { get; set; } = "ja";
+    public bool EnableJapaneseRomajiLayer { get; set; } = false;
+    public bool EnableJapaneseStudyMode { get; set; } = false;
 
     // Translation engines
     public string ActiveEngine { get; set; } = "Google"; // Google, Bing, DeepL, Gemini, OpenAI

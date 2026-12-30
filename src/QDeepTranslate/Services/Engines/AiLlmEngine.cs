@@ -155,6 +155,88 @@ public sealed class AiLlmEngine : ITranslationEngine
         };
     }
 
+    public async Task<string?> CompleteRawPromptAsync(
+        string systemPrompt,
+        string userText,
+        TimeSpan? totalTimeout = null,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(userText) || !IsConfigured())
+            return null;
+
+        var total = totalTimeout ?? TimeSpan.FromSeconds(6.0);
+        var perAttempt = TimeSpan.FromSeconds(Math.Min(4.0, total.TotalSeconds));
+        string provider = ResolveActiveProvider();
+
+        try
+        {
+            if (provider == "OpenAI")
+            {
+                string key = _settings.GetOpenAIApiKey();
+                if (string.IsNullOrWhiteSpace(key))
+                    return null;
+
+                string baseUrl = string.IsNullOrWhiteSpace(_settings.Current.OpenAIBaseUrl)
+                    ? "https://api.openai.com/v1"
+                    : _settings.Current.OpenAIBaseUrl.TrimEnd('/');
+                string model = string.IsNullOrWhiteSpace(_settings.Current.OpenAIModel)
+                    ? "gpt-4o-mini"
+                    : _settings.Current.OpenAIModel.Trim();
+
+                var openAiBody = new
+                {
+                    model,
+                    temperature = 0.1,
+                    messages = new object[]
+                    {
+                        new { role = "system", content = systemPrompt },
+                        new { role = "user", content = userText }
+                    }
+                };
+
+                var openAiRes = await ExecuteOpenAiAsync(
+                    $"{baseUrl}/chat/completions",
+                    key,
+                    openAiBody,
+                    targetLang: "ja",
+                    glossary: Array.Empty<GlossaryEntry>(),
+                    timeout: total,
+                    ct: ct);
+                return openAiRes.Success ? openAiRes.TranslatedText : null;
+            }
+
+            string geminiKey = _settings.GetGeminiApiKey();
+            if (string.IsNullOrWhiteSpace(geminiKey))
+                return null;
+
+            var geminiBody = new
+            {
+                systemInstruction = new { parts = new[] { new { text = systemPrompt } } },
+                contents = new[] { new { parts = new[] { new { text = userText } } } },
+                generationConfig = new { temperature = 0.1 }
+            };
+
+            var geminiRes = await ExecuteGeminiWithAutoFallbackAsync(
+                geminiKey,
+                geminiBody,
+                targetLang: "ja",
+                glossary: Array.Empty<GlossaryEntry>(),
+                perAttemptTimeout: perAttempt,
+                totalTimeout: total,
+                onStatus: null,
+                ct: ct);
+            return geminiRes.Success ? geminiRes.TranslatedText : null;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private async Task<TranslationResult> CallGeminiTextAsync(
         TranslationRequest request,
         string systemPrompt,

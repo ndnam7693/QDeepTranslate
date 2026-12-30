@@ -41,11 +41,29 @@ public partial class TranslationPopupWindow : Window
     private PhysicalPoint _anchorPoint;
     private CancellationTokenSource? _activeCts;
     private CancellationTokenSource? _activeLayer2Cts;
+    private CancellationTokenSource? _activeSourceStudyCts;
+    private CancellationTokenSource? _activeLayer1StudyCts;
+    private CancellationTokenSource? _activeLayer2StudyCts;
     private readonly Dictionary<System.Windows.Controls.Button, int> _copyFeedbackSeq = new();
+    private int _sourceRequestVersion;
     private int _layer1RequestVersion;
     private int _layer2RequestVersion;
 
     private bool IsSecondLayerActive => !_isWriteMode && _settings.Current.EnableSecondTranslationLayer;
+
+    private bool IsAnyJapaneseAssistEnabled =>
+        !_isWriteMode &&
+        (_settings.Current.EnableJapaneseRomajiLayer || _settings.Current.EnableJapaneseStudyMode);
+
+    private bool ShouldRunJapaneseAssistForTarget(string targetLang) =>
+        IsAnyJapaneseAssistEnabled &&
+        string.Equals(targetLang, "ja", StringComparison.OrdinalIgnoreCase);
+
+    private bool ShouldRunJapaneseAssistForSource(string sourceText) =>
+        IsAnyJapaneseAssistEnabled &&
+        SourcePreviewBorder.Visibility == Visibility.Visible &&
+        !string.IsNullOrWhiteSpace(sourceText) &&
+        string.Equals(LanguageDetector.Detect(sourceText), "ja", StringComparison.OrdinalIgnoreCase);
 
     public event EventHandler? OpenApiSettingsRequested;
     public event EventHandler? ExitAppRequested;
@@ -131,6 +149,7 @@ public partial class TranslationPopupWindow : Window
         TxtSourcePreview.Text = _currentSourceText;
         SetSourcePanelVisibility(_settings.Current.ShowSourcePreview || focusInput);
 
+        ClearAllJapaneseAssistPanels();
         GlossaryStripBorder.Visibility = Visibility.Collapsed;
 
         ShowAtAnchor();
@@ -185,6 +204,7 @@ public partial class TranslationPopupWindow : Window
 
         TxtSourcePreview.Text = _currentSourceText;
         SetSourcePanelVisibility(_settings.Current.ShowSourcePreview || focusInput);
+        ClearAllJapaneseAssistPanels();
         GlossaryStripBorder.Visibility = Visibility.Collapsed;
 
         ShowAtAnchor();
@@ -249,9 +269,13 @@ public partial class TranslationPopupWindow : Window
 
         TxtSourcePreview.Text = sourceText;
         SetSourcePanelVisibility(_settings.Current.ShowSourcePreview);
+        ClearAllJapaneseAssistPanels();
 
         ApplyResult(result);
         ShowAtAnchor();
+
+        if (ShouldRunJapaneseAssistForSource(sourceText) && sourceText != "[OCR]" && sourceText != "[AI Vision OCR]")
+            _ = ExecuteJapaneseStudyAsync(0, sourceText, ++_sourceRequestVersion);
 
         if (canTriggerLayer2)
             _ = ExecuteLayer2TranslationAsync();
@@ -282,6 +306,7 @@ public partial class TranslationPopupWindow : Window
 
         TxtSourcePreview.Text = sourceLabel;
         SetSourcePanelVisibility(_settings.Current.ShowSourcePreview);
+        ClearAllJapaneseAssistPanels();
         GlossaryStripBorder.Visibility = Visibility.Collapsed;
         BtnOpenApiSettings.Visibility = Visibility.Collapsed;
 
@@ -301,7 +326,12 @@ public partial class TranslationPopupWindow : Window
         string writeStyle = RewriteStyle.FormalEmail,
         double? overrideWidth = null,
         TranslationResult? secondLayerResult = null,
-        bool forceSecondLayerVisible = false)
+        bool forceSecondLayerVisible = false,
+        JapaneseStudyResult? sourceJaStudy = null,
+        JapaneseStudyResult? layer1JaStudy = null,
+        JapaneseStudyResult? layer2JaStudy = null,
+        bool showRomaji = true,
+        bool showKeywords = true)
     {
         _isWriteMode = isWriteMode;
         _currentSourceText = sourceText;
@@ -327,7 +357,7 @@ public partial class TranslationPopupWindow : Window
                 : secondLayerResult.TargetLanguage;
             SetLayer2TargetLangCombo(_currentLayer2TargetLang);
             SetSecondLayerVisibility(true);
-            ApplyLayer2Result(secondLayerResult);
+            ApplyLayer2Result(secondLayerResult, skipAutoStudy: true);
         }
         else
         {
@@ -336,7 +366,17 @@ public partial class TranslationPopupWindow : Window
 
         TxtSourcePreview.Text = sourceText;
         SetSourcePanelVisibility(true);
-        ApplyResult(result);
+        ApplyResult(result, skipAutoStudy: true);
+
+        if (sourceJaStudy != null)
+            ApplyJapaneseStudyResult(0, sourceJaStudy, showRomaji, showKeywords);
+        if (layer1JaStudy != null)
+            ApplyJapaneseStudyResult(1, layer1JaStudy, showRomaji, showKeywords);
+        if (layer2JaStudy != null)
+            ApplyJapaneseStudyResult(2, layer2JaStudy, showRomaji, showKeywords);
+
+        if (sourceJaStudy != null)
+            UpdateSourceRowMaxHeight();
     }
 
     private void SetSourcePanelVisibility(bool visible)
@@ -366,6 +406,7 @@ public partial class TranslationPopupWindow : Window
         }
         else
         {
+            ClearJapaneseStudyPanel(2);
             Layer2ResultRow.MinHeight = 0;
             Layer2ResultRow.Height = GridLength.Auto;
         }
@@ -404,7 +445,9 @@ public partial class TranslationPopupWindow : Window
         if (!_manuallyResizedSplitter && SourcePreviewBorder.Visibility == Visibility.Visible)
         {
             SourceRow.Height = GridLength.Auto;
-            SourceRow.MaxHeight = Math.Max(140, workH * 0.36);
+            SourceRow.MaxHeight = SourceJaAssistPanel.Visibility == Visibility.Visible
+                ? Math.Max(220, workH * 0.45)
+                : Math.Max(140, workH * 0.36);
         }
 
         if (!_manuallyResizedWidth)
@@ -446,10 +489,31 @@ public partial class TranslationPopupWindow : Window
         Activate();
     }
 
+    private void UpdateSourceRowMaxHeight()
+    {
+        if (_manuallyResizedSplitter || SourcePreviewBorder.Visibility != Visibility.Visible)
+            return;
+
+        var mon = MonitorDpiHelper.GetMonitorAtPhysicalPoint(_anchorPoint.X, _anchorPoint.Y);
+        double workH = mon.WorkArea.Height / mon.DpiScale;
+        SourceRow.Height = GridLength.Auto;
+        SourceRow.MaxHeight = SourceJaAssistPanel.Visibility == Visibility.Visible
+            ? Math.Max(220, workH * 0.45)
+            : Math.Max(140, workH * 0.36);
+    }
+
     private async Task ExecuteTranslationAsync()
     {
         if (string.IsNullOrWhiteSpace(_currentSourceText))
             return;
+
+        int sourceVer = ++_sourceRequestVersion;
+        Task sourceStudyTask = ShouldRunJapaneseAssistForSource(_currentSourceText)
+            ? ExecuteJapaneseStudyAsync(0, _currentSourceText, sourceVer)
+            : Task.CompletedTask;
+
+        if (!ShouldRunJapaneseAssistForSource(_currentSourceText))
+            ClearJapaneseStudyPanel(0);
 
         if (IsSecondLayerActive)
         {
@@ -462,6 +526,8 @@ public partial class TranslationPopupWindow : Window
             SetSecondLayerVisibility(false);
             await ExecuteLayer1TranslationAsync();
         }
+
+        _ = sourceStudyTask;
     }
 
     private async Task ExecuteLayer1TranslationAsync()
@@ -478,6 +544,7 @@ public partial class TranslationPopupWindow : Window
         DiffScrollViewer.Visibility = Visibility.Collapsed;
         BtnOpenApiSettings.Visibility = Visibility.Collapsed;
         GlossaryStripBorder.Visibility = Visibility.Collapsed;
+        ClearJapaneseStudyPanel(1);
 
         try
         {
@@ -537,6 +604,7 @@ public partial class TranslationPopupWindow : Window
         TxtLoadingLayer2.Text = LocalizationService.Get("popup.loading.layer2");
         TxtLoadingLayer2.Visibility = Visibility.Visible;
         TxtResultLayer2.Visibility = Visibility.Collapsed;
+        ClearJapaneseStudyPanel(2);
 
         try
         {
@@ -599,6 +667,7 @@ public partial class TranslationPopupWindow : Window
         DiffScrollViewer.Visibility = Visibility.Collapsed;
         BtnOpenApiSettings.Visibility = Visibility.Collapsed;
         GlossaryStripBorder.Visibility = Visibility.Collapsed;
+        ClearAllJapaneseAssistPanels();
 
         try
         {
@@ -659,7 +728,7 @@ public partial class TranslationPopupWindow : Window
             noActivate: true);
     }
 
-    private void ApplyResult(TranslationResult res)
+    private void ApplyResult(TranslationResult res, bool skipAutoStudy = false)
     {
         TxtLoading.Visibility = Visibility.Collapsed;
         _lastResultSuccess = res.Success;
@@ -697,9 +766,17 @@ public partial class TranslationPopupWindow : Window
             GlossaryItemsControl.ItemsSource = null;
             GlossaryStripBorder.Visibility = Visibility.Collapsed;
         }
+
+        if (!skipAutoStudy)
+        {
+            if (res.Success && ShouldRunJapaneseAssistForTarget(res.TargetLanguage) && !string.IsNullOrWhiteSpace(res.TranslatedText))
+                _ = ExecuteJapaneseStudyAsync(1, res.TranslatedText, _layer1RequestVersion);
+            else
+                ClearJapaneseStudyPanel(1);
+        }
     }
 
-    private void ApplyLayer2Result(TranslationResult res)
+    private void ApplyLayer2Result(TranslationResult res, bool skipAutoStudy = false)
     {
         TxtLoadingLayer2.Visibility = Visibility.Collapsed;
         TxtResultLayer2.Visibility = Visibility.Visible;
@@ -718,6 +795,187 @@ public partial class TranslationPopupWindow : Window
 
         int combinedResultLen = _lastCleanResultText.Length + _lastCleanLayer2Text.Length;
         ApplyAutoBoundsForCurrentContent(_currentSourceText.Length, combinedResultLen);
+
+        if (!skipAutoStudy)
+        {
+            if (res.Success && ShouldRunJapaneseAssistForTarget(res.TargetLanguage) && !string.IsNullOrWhiteSpace(res.TranslatedText))
+                _ = ExecuteJapaneseStudyAsync(2, res.TranslatedText, _layer2RequestVersion);
+            else
+                ClearJapaneseStudyPanel(2);
+        }
+    }
+
+    private void ClearAllJapaneseAssistPanels()
+    {
+        ClearJapaneseStudyPanel(0);
+        ClearJapaneseStudyPanel(1);
+        ClearJapaneseStudyPanel(2);
+    }
+
+    private (StackPanel Panel, TextBlock Status, Border RomajiBorder, System.Windows.Controls.TextBox RomajiBox, Border KeywordsBorder, ItemsControl KeywordsControl) GetJapaneseAssistSlotControls(int slot) =>
+        slot switch
+        {
+            0 => (SourceJaAssistPanel, TxtSourceJaStudyStatus, SourceJaRomajiBorder, TxtSourceJaRomaji, SourceJaKeywordsBorder, SourceJaKeywordsControl),
+            1 => (Layer1JaAssistPanel, TxtLayer1JaStudyStatus, Layer1JaRomajiBorder, TxtLayer1JaRomaji, Layer1JaKeywordsBorder, Layer1JaKeywordsControl),
+            _ => (Layer2JaAssistPanel, TxtLayer2JaStudyStatus, Layer2JaRomajiBorder, TxtLayer2JaRomaji, Layer2JaKeywordsBorder, Layer2JaKeywordsControl)
+        };
+
+    private int GetSlotRequestVersion(int slot) => slot switch
+    {
+        0 => _sourceRequestVersion,
+        1 => _layer1RequestVersion,
+        _ => _layer2RequestVersion
+    };
+
+    private CancellationTokenSource? GetSlotStudyCts(int slot) => slot switch
+    {
+        0 => _activeSourceStudyCts,
+        1 => _activeLayer1StudyCts,
+        _ => _activeLayer2StudyCts
+    };
+
+    private void SetSlotStudyCts(int slot, CancellationTokenSource? cts)
+    {
+        if (slot == 0) _activeSourceStudyCts = cts;
+        else if (slot == 1) _activeLayer1StudyCts = cts;
+        else _activeLayer2StudyCts = cts;
+    }
+
+    private void ClearJapaneseStudyPanel(int slot)
+    {
+        GetSlotStudyCts(slot)?.Cancel();
+        SetSlotStudyCts(slot, null);
+
+        var (panel, status, romajiBorder, romajiBox, keywordsBorder, keywordsControl) = GetJapaneseAssistSlotControls(slot);
+        panel.Visibility = Visibility.Collapsed;
+        status.Visibility = Visibility.Collapsed;
+        romajiBox.Text = string.Empty;
+        romajiBorder.Visibility = Visibility.Collapsed;
+        keywordsControl.ItemsSource = null;
+        keywordsBorder.Visibility = Visibility.Collapsed;
+
+        if (slot == 0)
+            UpdateSourceRowMaxHeight();
+    }
+
+    private void ApplyJapaneseStudyResult(int slot, JapaneseStudyResult study, bool showRomaji, bool showKeywords)
+    {
+        bool displayRomaji = showRomaji && !string.IsNullOrWhiteSpace(study.SentenceRomaji);
+        bool displayKeywords = showKeywords && study.Keywords.Count > 0;
+        if (!study.Success || (!displayRomaji && !displayKeywords))
+        {
+            ClearJapaneseStudyPanel(slot);
+            return;
+        }
+
+        var (panel, status, romajiBorder, romajiBox, keywordsBorder, keywordsControl) = GetJapaneseAssistSlotControls(slot);
+        status.Visibility = Visibility.Collapsed;
+
+        romajiBox.Text = displayRomaji ? study.SentenceRomaji : string.Empty;
+        romajiBorder.Visibility = displayRomaji ? Visibility.Visible : Visibility.Collapsed;
+
+        keywordsControl.ItemsSource = displayKeywords ? study.Keywords : null;
+        keywordsBorder.Visibility = displayKeywords ? Visibility.Visible : Visibility.Collapsed;
+
+        panel.Visibility = Visibility.Visible;
+        if (slot == 0)
+            UpdateSourceRowMaxHeight();
+    }
+
+    private async Task ExecuteJapaneseStudyAsync(int slot, string japaneseText, int expectedReqVersion)
+    {
+        bool needRomaji = _settings.Current.EnableJapaneseRomajiLayer;
+        bool needKeywords = _settings.Current.EnableJapaneseStudyMode;
+        if (_isWriteMode || (!needRomaji && !needKeywords))
+        {
+            ClearJapaneseStudyPanel(slot);
+            return;
+        }
+
+        GetSlotStudyCts(slot)?.Cancel();
+        using var cts = new CancellationTokenSource();
+        SetSlotStudyCts(slot, cts);
+
+        var (panel, status, romajiBorder, romajiBox, keywordsBorder, keywordsControl) = GetJapaneseAssistSlotControls(slot);
+        status.Text = LocalizationService.Get(needKeywords ? "popup.ja_study.loading" : "popup.ja_romaji.loading");
+        status.Visibility = Visibility.Visible;
+        romajiBox.Text = string.Empty;
+        romajiBorder.Visibility = Visibility.Collapsed;
+        keywordsControl.ItemsSource = null;
+        keywordsBorder.Visibility = Visibility.Collapsed;
+        panel.Visibility = Visibility.Visible;
+        if (slot == 0)
+            UpdateSourceRowMaxHeight();
+
+        try
+        {
+            var study = await _orchestrator.AnalyzeJapaneseStudyAsync(japaneseText, needRomaji, needKeywords, cts.Token);
+            if (cts.Token.IsCancellationRequested) return;
+            if (GetSlotRequestVersion(slot) != expectedReqVersion) return;
+
+            bool currentRomaji = _settings.Current.EnableJapaneseRomajiLayer;
+            bool currentKeywords = _settings.Current.EnableJapaneseStudyMode;
+            if (_isWriteMode || (!currentRomaji && !currentKeywords))
+            {
+                ClearJapaneseStudyPanel(slot);
+                return;
+            }
+
+            ApplyJapaneseStudyResult(slot, study, currentRomaji, currentKeywords);
+            RepositionAfterContentUpdate();
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer translation request
+        }
+        catch
+        {
+            if (!cts.Token.IsCancellationRequested && GetSlotRequestVersion(slot) == expectedReqVersion)
+                ClearJapaneseStudyPanel(slot);
+        }
+        finally
+        {
+            if (ReferenceEquals(GetSlotStudyCts(slot), cts))
+                SetSlotStudyCts(slot, null);
+        }
+    }
+
+    private async void BtnCopySourceRomaji_Click(object sender, RoutedEventArgs e) =>
+        await CopyTextWithFeedbackAsync(BtnCopySourceRomaji, TxtSourceJaRomaji.Text, "⧉");
+
+    private async void BtnCopyLayer1Romaji_Click(object sender, RoutedEventArgs e) =>
+        await CopyTextWithFeedbackAsync(BtnCopyLayer1Romaji, TxtLayer1JaRomaji.Text, "⧉");
+
+    private async void BtnCopyLayer2Romaji_Click(object sender, RoutedEventArgs e) =>
+        await CopyTextWithFeedbackAsync(BtnCopyLayer2Romaji, TxtLayer2JaRomaji.Text, "⧉");
+
+    private async void JaKeywordChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not JapaneseKeywordItem item)
+            return;
+
+        await _clipboard.SetClipboardTextAsync(item.CopyText);
+        int seq = _copyFeedbackSeq.TryGetValue(btn, out int prev) ? prev + 1 : 1;
+        _copyFeedbackSeq[btn] = seq;
+
+        var originalContent = btn.Content;
+        double originalMinWidth = btn.MinWidth;
+        if (btn.ActualWidth > 0)
+            btn.MinWidth = btn.ActualWidth;
+        btn.Content = new TextBlock
+        {
+            Text = $"✓ {LocalizationService.Get("popup.ja_study.copied")}",
+            FontSize = 10,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = Resources["JaKeywordRomajiFg"] as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.DodgerBlue
+        };
+
+        await Task.Delay(900);
+        if (_copyFeedbackSeq.TryGetValue(btn, out int latest) && latest == seq)
+        {
+            btn.Content = originalContent;
+            btn.MinWidth = originalMinWidth;
+        }
     }
 
     private void RenderResultBody()
@@ -788,6 +1046,10 @@ public partial class TranslationPopupWindow : Window
         TxtDiffResult.FontSize = m.ResultFontSize;
         TxtDiffResult.LineHeight = m.DiffLineHeight;
         TxtSourcePreview.FontSize = m.SourceFontSize;
+        double romajiFont = Math.Clamp(Math.Round(m.ResultFontSize - 3.0, 1), 9.5, 14.5);
+        TxtSourceJaRomaji.FontSize = Math.Clamp(Math.Round(m.SourceFontSize - 2.0, 1), 9.5, 13.5);
+        TxtLayer1JaRomaji.FontSize = romajiFont;
+        TxtLayer2JaRomaji.FontSize = romajiFont;
     }
 
     private void ApplyThemeAndFonts()
@@ -827,6 +1089,25 @@ public partial class TranslationPopupWindow : Window
             TxtSourceLangBadge.Foreground = fg;
             Resources["GlossaryChipBg"] = BrushFromRgb(51, 65, 85);
             Resources["GlossaryChipFg"] = fg;
+            Resources["JaStudyPanelBg"] = BrushFromRgb(15, 23, 42);
+            Resources["JaStudyPanelBorder"] = BrushFromRgb(51, 65, 85);
+            Resources["JaStudyRomajiFg"] = BrushFromRgb(148, 163, 184);
+            Resources["JaKeywordChipBg"] = BrushFromRgb(42, 24, 32);
+            Resources["JaKeywordChipBorder"] = BrushFromRgb(185, 28, 28);
+            Resources["JaKeywordTermFg"] = fg;
+            Resources["JaKeywordRomajiFg"] = BrushFromRgb(248, 113, 113);
+            Resources["JaKeywordMeaningFg"] = BrushFromRgb(203, 213, 225);
+            Resources["JaRomajiCardBg"] = BrushFromRgb(42, 21, 27);
+            Resources["JaRomajiCardBorder"] = BrushFromRgb(153, 27, 27);
+            Resources["JaRomajiTextFg"] = BrushFromRgb(248, 113, 113);
+            Resources["JaRomajiBadgeBg"] = BrushFromRgb(127, 29, 29);
+            Resources["JaRomajiBadgeFg"] = BrushFromRgb(254, 202, 202);
+            TxtSourceJaRomaji.CaretBrush = fg;
+            TxtLayer1JaRomaji.CaretBrush = fg;
+            TxtLayer2JaRomaji.CaretBrush = fg;
+            BtnCopySourceRomaji.Foreground = fg;
+            BtnCopyLayer1Romaji.Foreground = fg;
+            BtnCopyLayer2Romaji.Foreground = fg;
             CmbTargetLang.Background = BrushFromRgb(30, 41, 59);
             CmbTargetLang.BorderBrush = BrushFromRgb(71, 85, 105);
             CmbTargetLang.Foreground = fg;
@@ -883,6 +1164,25 @@ public partial class TranslationPopupWindow : Window
             TxtSourceLangBadge.Foreground = fg;
             Resources["GlossaryChipBg"] = BrushFromRgb(226, 232, 240);
             Resources["GlossaryChipFg"] = BrushFromRgb(30, 41, 59);
+            Resources["JaStudyPanelBg"] = BrushFromRgb(248, 250, 252);
+            Resources["JaStudyPanelBorder"] = BrushFromRgb(226, 232, 240);
+            Resources["JaStudyRomajiFg"] = BrushFromRgb(71, 85, 105);
+            Resources["JaKeywordChipBg"] = BrushFromRgb(255, 245, 245);
+            Resources["JaKeywordChipBorder"] = BrushFromRgb(254, 202, 202);
+            Resources["JaKeywordTermFg"] = BrushFromRgb(15, 23, 42);
+            Resources["JaKeywordRomajiFg"] = BrushFromRgb(220, 38, 38);
+            Resources["JaKeywordMeaningFg"] = BrushFromRgb(71, 85, 105);
+            Resources["JaRomajiCardBg"] = BrushFromRgb(254, 242, 242);
+            Resources["JaRomajiCardBorder"] = BrushFromRgb(254, 202, 202);
+            Resources["JaRomajiTextFg"] = BrushFromRgb(220, 38, 38);
+            Resources["JaRomajiBadgeBg"] = BrushFromRgb(254, 226, 226);
+            Resources["JaRomajiBadgeFg"] = BrushFromRgb(185, 28, 28);
+            TxtSourceJaRomaji.CaretBrush = fg;
+            TxtLayer1JaRomaji.CaretBrush = fg;
+            TxtLayer2JaRomaji.CaretBrush = fg;
+            BtnCopySourceRomaji.Foreground = fg;
+            BtnCopyLayer1Romaji.Foreground = fg;
+            BtnCopyLayer2Romaji.Foreground = fg;
             CmbTargetLang.Background = BrushFromRgb(241, 245, 249);
             CmbTargetLang.BorderBrush = BrushFromRgb(203, 213, 225);
             CmbTargetLang.Foreground = fg;
@@ -925,6 +1225,50 @@ public partial class TranslationPopupWindow : Window
             SetSecondLayerVisibility(layer2Active);
             if (layer2Active && !string.IsNullOrWhiteSpace(_currentSourceText) && string.IsNullOrWhiteSpace(_lastCleanLayer2Text))
                 _ = ExecuteLayer2TranslationAsync();
+
+            if (!IsAnyJapaneseAssistEnabled)
+            {
+                ClearAllJapaneseAssistPanels();
+            }
+            else
+            {
+                bool showR = _settings.Current.EnableJapaneseRomajiLayer;
+                bool showK = _settings.Current.EnableJapaneseStudyMode;
+
+                void SyncSlot(int slot, string text, bool eligible)
+                {
+                    if (!eligible || string.IsNullOrWhiteSpace(text))
+                    {
+                        ClearJapaneseStudyPanel(slot);
+                        return;
+                    }
+                    var (_, _, romajiBorder, romajiBox, keywordsBorder, keywordsControl) = GetJapaneseAssistSlotControls(slot);
+                    bool needRefetch = (showR && string.IsNullOrWhiteSpace(romajiBox.Text)) ||
+                                       (showK && keywordsControl.ItemsSource == null);
+                    if (needRefetch)
+                    {
+                        _ = ExecuteJapaneseStudyAsync(slot, text, GetSlotRequestVersion(slot));
+                    }
+                    else
+                    {
+                        romajiBorder.Visibility = showR && !string.IsNullOrWhiteSpace(romajiBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+                        keywordsBorder.Visibility = showK && keywordsControl.ItemsSource != null ? Visibility.Visible : Visibility.Collapsed;
+                        var (panel, _, _, _, _, _) = GetJapaneseAssistSlotControls(slot);
+                        panel.Visibility = romajiBorder.Visibility == Visibility.Visible || keywordsBorder.Visibility == Visibility.Visible
+                            ? Visibility.Visible
+                            : Visibility.Collapsed;
+                        if (slot == 0) UpdateSourceRowMaxHeight();
+                    }
+                }
+
+                SyncSlot(0, _currentSourceText, ShouldRunJapaneseAssistForSource(_currentSourceText));
+                SyncSlot(1, _lastCleanResultText, _lastResultSuccess && ShouldRunJapaneseAssistForTarget(_currentTargetLang));
+                SyncSlot(2, _lastCleanLayer2Text, layer2Active && _lastLayer2Success && ShouldRunJapaneseAssistForTarget(_currentLayer2TargetLang));
+            }
+        }
+        else
+        {
+            ClearAllJapaneseAssistPanels();
         }
     }
 
@@ -1462,6 +1806,7 @@ public partial class TranslationPopupWindow : Window
             {
                 _activeCts?.Cancel();
                 _activeLayer2Cts?.Cancel();
+                ClearAllJapaneseAssistPanels();
                 _lastCleanResultText = string.Empty;
                 _lastResultSuccess = false;
                 _lastCleanLayer2Text = string.Empty;
@@ -1596,6 +1941,7 @@ public partial class TranslationPopupWindow : Window
     {
         _activeCts?.Cancel();
         _activeLayer2Cts?.Cancel();
+        ClearAllJapaneseAssistPanels();
         _isPinned = false;
         BtnPin.Opacity = 0.45;
         BtnPin.Background = System.Windows.Media.Brushes.Transparent;

@@ -438,8 +438,8 @@
             <!-- Tab 4: Giao diện & Hệ thống -->
             <TabItem Header="{DynamicResource Loc.settings.tab.appearance}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="14">
-                        <Grid Margin="0,0,0,10">
+                    <StackPanel Margin="14,10,14,10">
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="230"/>
                                 <ColumnDefinition Width="*"/>
@@ -474,7 +474,7 @@
                             </ComboBox>
                         </Grid>
 
-                        <GroupBox Header="{DynamicResource Loc.settings.routing.group}" Padding="10,8" Margin="0,0,0,10">
+                        <GroupBox Header="{DynamicResource Loc.settings.routing.group}" Padding="10,7" Margin="0,0,0,7">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="{DynamicResource Loc.settings.routing.layer1_label}" FontWeight="SemiBold" MinWidth="54" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -519,15 +519,25 @@
                             </StackPanel>
                         </GroupBox>
 
-                        <CheckBox x:Name="ChkShowSourcePreview" Margin="0,0,0,7">
+                        <CheckBox x:Name="ChkEnableJapaneseRomaji"
+                                  Margin="0,0,0,5"
+                                  ToolTip="{DynamicResource Loc.settings.appearance.enable_ja_romaji_tooltip}">
+                            <TextBlock Text="{DynamicResource Loc.settings.appearance.enable_ja_romaji}" TextWrapping="Wrap"/>
+                        </CheckBox>
+                        <CheckBox x:Name="ChkEnableJapaneseStudy"
+                                  Margin="0,0,0,5"
+                                  ToolTip="{DynamicResource Loc.settings.appearance.enable_ja_study_tooltip}">
+                            <TextBlock Text="{DynamicResource Loc.settings.appearance.enable_ja_study}" TextWrapping="Wrap"/>
+                        </CheckBox>
+                        <CheckBox x:Name="ChkShowSourcePreview" Margin="0,0,0,5">
                             <TextBlock Text="{DynamicResource Loc.settings.appearance.show_source_preview}" TextWrapping="Wrap"/>
                         </CheckBox>
                         <CheckBox x:Name="ChkEnableWheelZoom"
-                                  Margin="0,0,0,7"
+                                  Margin="0,0,0,5"
                                   ToolTip="{DynamicResource Loc.settings.appearance.enable_wheel_zoom_tooltip}">
                             <TextBlock Text="{DynamicResource Loc.settings.appearance.enable_wheel_zoom}" TextWrapping="Wrap"/>
                         </CheckBox>
-                        <CheckBox x:Name="ChkRunAtStartup" Margin="0,0,0,10">
+                        <CheckBox x:Name="ChkRunAtStartup" Margin="0,0,0,7">
                             <TextBlock Text="{DynamicResource Loc.settings.appearance.run_at_startup}" TextWrapping="Wrap"/>
                         </CheckBox>
 

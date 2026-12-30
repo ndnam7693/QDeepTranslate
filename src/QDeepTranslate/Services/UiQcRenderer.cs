@@ -350,6 +350,92 @@ public static class UiQcRenderer
                 RenderAndRecord(tab5Dark, Path.Combine(outputDirectory, "21_Settings_Tab5_Dark.png"), dpi, "#0F172A", manifestLines);
             }
 
+            // 22-24. Dual-Layer Popup with Romaji Layer & Keyword Chips (Light/Dark + 2-Way JA Source)
+            {
+                settings.Current.UiLanguage = "vi";
+                LocalizationService.ApplyLanguage("vi");
+                settings.Current.EnableJapaneseRomajiLayer = true;
+                settings.Current.EnableJapaneseStudyMode = true;
+                var src = "mình muốn cải tiến. Lớp dịch JA có thêm tính năng lọc key word và ghi ra phiên âm romanji để mình học.";
+                var l1 = new TranslationResult
+                {
+                    Success = true,
+                    EngineUsed = "Google",
+                    DetectedSourceLanguage = "vi",
+                    TargetLanguage = "en",
+                    TranslatedText = "I want to improve. The JA translation layer adds keyword filtering and Romaji transcription for learning."
+                };
+                var l2 = new TranslationResult
+                {
+                    Success = true,
+                    EngineUsed = "Google",
+                    DetectedSourceLanguage = "vi",
+                    TargetLanguage = "ja",
+                    TranslatedText = "改善したいです。JA 翻訳クラスには、キーワードをフィルタリングし、ローマ字表記を記録して学習できる機能があります。"
+                };
+                var jaStudy = new JapaneseStudyResult
+                {
+                    Success = true,
+                    SourceUsed = "AI",
+                    SentenceRomaji = "Kaizen shitai desu. JA honyaku kurasu ni wa, kiiwaado o firutaringu shi, roomaji hyouki o kiroku shite gakushuu dekiru kinou ga arimasu.",
+                    Keywords = new[]
+                    {
+                        new JapaneseKeywordItem("改善", "kaizen", "cải tiến"),
+                        new JapaneseKeywordItem("翻訳", "honyaku", "dịch thuật"),
+                        new JapaneseKeywordItem("記録", "kiroku", "ghi chép"),
+                        new JapaneseKeywordItem("機能", "kinou", "tính năng")
+                    }
+                };
+
+                settings.Current.Theme = "Light";
+                var studyLight = new TranslationPopupWindow(orchestrator, settings, clipboard);
+                studyLight.LoadQcDemoState(false, false, src, l1, secondLayerResult: l2, forceSecondLayerVisible: true, layer2JaStudy: jaStudy, showRomaji: true, showKeywords: true);
+                RenderAndRecord(studyLight, Path.Combine(outputDirectory, "22_Popup_DualLayer_JaStudy_Light.png"), dpi, "#E2E8F0", manifestLines);
+
+                settings.Current.Theme = "Dark";
+                var studyDark = new TranslationPopupWindow(orchestrator, settings, clipboard);
+                studyDark.LoadQcDemoState(false, false, src, l1, secondLayerResult: l2, forceSecondLayerVisible: true, layer2JaStudy: jaStudy, showRomaji: true, showKeywords: true);
+                RenderAndRecord(studyDark, Path.Combine(outputDirectory, "23_Popup_DualLayer_JaStudy_Dark.png"), dpi, "#020617", manifestLines);
+
+                // 24. Two-way Japanese Source -> (1) VI | (2) EN with Romaji + Keywords under Source
+                var jaSrc = "試運転の前に排煙ダンパーのインターロックを確認してください。";
+                var jaSrcStudy = new JapaneseStudyResult
+                {
+                    Success = true,
+                    SourceUsed = "AI",
+                    SentenceRomaji = "Shiunten no mae ni haien danpaa no intaarokku o kakunin shite kudasai.",
+                    Keywords = new[]
+                    {
+                        new JapaneseKeywordItem("試運転", "shiunten", "chạy thử"),
+                        new JapaneseKeywordItem("排煙", "haien", "hút khói"),
+                        new JapaneseKeywordItem("ダンパー", "danpaa", "van gió"),
+                        new JapaneseKeywordItem("確認", "kakunin", "xác nhận")
+                    }
+                };
+                var jaL1 = new TranslationResult
+                {
+                    Success = true,
+                    EngineUsed = "Google",
+                    DetectedSourceLanguage = "ja",
+                    TargetLanguage = "vi",
+                    TranslatedText = "Vui lòng kiểm tra liên động của van chặn khói trước khi chạy thử."
+                };
+                var jaL2 = new TranslationResult
+                {
+                    Success = true,
+                    EngineUsed = "Google",
+                    DetectedSourceLanguage = "ja",
+                    TargetLanguage = "en",
+                    TranslatedText = "Please check the smoke exhaust damper interlock before commissioning."
+                };
+                var twoWayDark = new TranslationPopupWindow(orchestrator, settings, clipboard);
+                twoWayDark.LoadQcDemoState(false, false, jaSrc, jaL1, secondLayerResult: jaL2, forceSecondLayerVisible: true, sourceJaStudy: jaSrcStudy, showRomaji: true, showKeywords: true);
+                RenderAndRecord(twoWayDark, Path.Combine(outputDirectory, "24_Popup_JaSource_TwoWay_Dark.png"), dpi, "#020617", manifestLines);
+
+                settings.Current.EnableJapaneseRomajiLayer = false;
+                settings.Current.EnableJapaneseStudyMode = false;
+            }
+
             File.WriteAllLines(Path.Combine(outputDirectory, "qc_manifest.txt"), manifestLines);
             Console.WriteLine(string.Join(Environment.NewLine, manifestLines));
             return 0;

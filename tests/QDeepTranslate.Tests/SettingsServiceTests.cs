@@ -64,6 +64,8 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(defaults.EnableSecondTranslationLayer);
         Assert.Equal("ja", defaults.SecondLayerTargetLanguage);
         Assert.False(defaults.EnableWheelZoomOnPopup);
+        Assert.False(defaults.EnableJapaneseRomajiLayer);
+        Assert.False(defaults.EnableJapaneseStudyMode);
         Assert.Equal("vi", defaults.UiLanguage);
 
         // Simulate legacy v1.0.2 settings.json without the new properties
@@ -82,12 +84,16 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(legacyLoaded.Current.EnableSecondTranslationLayer);
         Assert.Equal("ja", legacyLoaded.Current.SecondLayerTargetLanguage);
         Assert.False(legacyLoaded.Current.EnableWheelZoomOnPopup);
+        Assert.False(legacyLoaded.Current.EnableJapaneseRomajiLayer);
+        Assert.False(legacyLoaded.Current.EnableJapaneseStudyMode);
         Assert.Equal("vi", legacyLoaded.Current.UiLanguage);
 
         // Save and reload enabled values without altering translation routing
         legacyLoaded.Current.EnableSecondTranslationLayer = true;
         legacyLoaded.Current.SecondLayerTargetLanguage = "en";
         legacyLoaded.Current.EnableWheelZoomOnPopup = true;
+        legacyLoaded.Current.EnableJapaneseRomajiLayer = true;
+        legacyLoaded.Current.EnableJapaneseStudyMode = true;
         legacyLoaded.Current.UiLanguage = "ja";
         legacyLoaded.Save(legacyLoaded.Current);
 
@@ -95,6 +101,8 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.True(reloaded.Current.EnableSecondTranslationLayer);
         Assert.Equal("en", reloaded.Current.SecondLayerTargetLanguage);
         Assert.True(reloaded.Current.EnableWheelZoomOnPopup);
+        Assert.True(reloaded.Current.EnableJapaneseRomajiLayer);
+        Assert.True(reloaded.Current.EnableJapaneseStudyMode);
         Assert.Equal("ja", reloaded.Current.UiLanguage);
         Assert.Equal("vi", reloaded.Current.PrimaryTargetLanguage);
         Assert.Equal("en", reloaded.Current.SecondaryTargetLanguage);

@@ -148,6 +148,16 @@
     "settings.appearance.show_source_preview": "Popup 上部に原文テキスト欄を表示",
     "settings.appearance.enable_wheel_zoom": "タイトルバーや訳文上のホイール操作で自動ズーム (Ctrl 不要)",
     "settings.appearance.enable_wheel_zoom_tooltip": "表示中のみ一時拡大・縮小します。長文でスクロールバーがある場合は縦スクロールを優先します",
+    "settings.appearance.enable_ja_romaji": "ローマ字文レイヤー: 日本語テキストの下にヘボン式ローマ字文を表示",
+    "settings.appearance.enable_ja_romaji_tooltip": "JA 訳文 (第1・第2層) および日本語の原文の下に、個別コピーボタン付きの読みやすいヘボン式ローマ字文を表示します",
+    "settings.appearance.enable_ja_study": "日本語キーワード抽出: JA テキストの下に重要語 (3〜6語・ローマ字・意味) を表示",
+    "settings.appearance.enable_ja_study_tooltip": "JA 訳文 (第1・第2層) および日本語の原文の下にクリックコピー可能な重要語カードを表示します (AI キー設定時は AI 優先、未設定時は Google/Bing 無料方式)",
+    "popup.ja_romaji.label": "ローマ字",
+    "popup.ja_romaji.copy_tooltip": "ローマ字文をコピー",
+    "popup.ja_romaji.loading": "ローマ字を生成中...",
+    "popup.ja_study.loading": "キーワードとローマ字を抽出中...",
+    "popup.ja_study.copy_tooltip": "クリックでコピー: {0}",
+    "popup.ja_study.copied": "コピー済み",
     "settings.appearance.run_at_startup": "Windows 起動時に自動実行",
     "settings.appearance.excluded_label": "フローティングアイコン除外アプリ (カンマ区切り・.exe 不要):",
 
@@ -239,6 +249,17 @@
     "qc.demo.release_notes": "• AI 翻訳・リライト応答速度を改善 (~1秒)\n• 多言語混在テキストの自動判定精度を向上\n• 更新時に settings.json (APIキー) と glossary.xlsx を自動保持"
   },
   "changelog": [
+    {
+      "version": "v1.0.6",
+      "date": "2026-12-30",
+      "summary": "1行コンパクト赤色ローマ字レイヤー、ローマ字+ベトナム語意味必須キーワード & 双方向JA学習",
+      "highlights": [
+        "設定 → Tab 4 に2つの独立スイッチ (既定 OFF) を追加: ヘボン式ローマ字文レイヤー (ou/uu/aa/ii/ee) と日本語キーワード抽出。",
+        "ローマ字表示を訳文より約3pt小さい赤色の1行スリムバー (専用コピー ⧉ 付き) に刷新し、訳文の ⧉ / ⧉2 は常にクリーンな訳文のみコピー。",
+        "10pt クリックコピー可能なキーワードカードに「日本語・ローマ字・ベトナム語の意味」の3要素を必須化 (短いひらがな語にも対応、欠落時は Bing 補完または除外)。",
+        "JA 訳文 (第1/2層) と JA 原文の双方向に対応し、AI 優先 + Google dt=rm → Bing ttransliteratev3 → オフライン仮名変換のフォールバックとキャッシュ再利用を実装。"
+      ]
+    },
     {
       "version": "v1.0.5",
       "date": "2026-12-20",

@@ -139,6 +139,87 @@
 
         <SolidColorBrush x:Key="GlossaryChipBg" Color="#E2E8F0"/>
         <SolidColorBrush x:Key="GlossaryChipFg" Color="#1E293B"/>
+        <SolidColorBrush x:Key="JaStudyPanelBg" Color="#F8FAFC"/>
+        <SolidColorBrush x:Key="JaStudyPanelBorder" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="JaStudyRomajiFg" Color="#475569"/>
+        <SolidColorBrush x:Key="JaKeywordChipBg" Color="#FFF5F5"/>
+        <SolidColorBrush x:Key="JaKeywordChipBorder" Color="#FECACA"/>
+        <SolidColorBrush x:Key="JaKeywordTermFg" Color="#0F172A"/>
+        <SolidColorBrush x:Key="JaKeywordRomajiFg" Color="#DC2626"/>
+        <SolidColorBrush x:Key="JaKeywordMeaningFg" Color="#475569"/>
+        <SolidColorBrush x:Key="JaRomajiCardBg" Color="#FEF2F2"/>
+        <SolidColorBrush x:Key="JaRomajiCardBorder" Color="#FCA5A5"/>
+        <SolidColorBrush x:Key="JaRomajiTextFg" Color="#DC2626"/>
+        <SolidColorBrush x:Key="JaRomajiBadgeBg" Color="#FEE2E2"/>
+        <SolidColorBrush x:Key="JaRomajiBadgeFg" Color="#B91C1C"/>
+
+        <Style x:Key="JaKeywordChipStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource JaKeywordChipBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource JaKeywordChipBorder}"/>
+            <Setter Property="BorderThickness" Value="0.8"/>
+            <Setter Property="Padding" Value="5,1.5"/>
+            <Setter Property="Margin" Value="0,0,4,3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ChipBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ChipBd" Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ChipBd" Property="Opacity" Value="0.65"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="JaKeywordChipTemplate">
+            <Button Style="{StaticResource JaKeywordChipStyle}"
+                    Tag="{Binding}"
+                    Click="JaKeywordChip_Click"
+                    ToolTip="{Binding CopyText}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Term}"
+                               FontSize="10"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource JaKeywordTermFg}"/>
+                    <TextBlock Text=" · "
+                               FontSize="10"
+                               Foreground="{DynamicResource JaKeywordMeaningFg}"
+                               Opacity="0.65"/>
+                    <TextBlock Text="{Binding Romaji}"
+                               FontSize="10"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource JaKeywordRomajiFg}"/>
+                    <TextBlock Text="{Binding Meaning, StringFormat=' ({0})'}"
+                               FontSize="10"
+                               Foreground="{DynamicResource JaKeywordMeaningFg}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasMeaning}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Button>
+        </DataTemplate>
 
         <Style x:Key="ActionBtnStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
@@ -285,15 +366,100 @@
             <Border x:Name="SourcePreviewBorder"
                     Grid.Row="2"
                     Padding="10,6,10,5">
-                <TextBox x:Name="TxtSourcePreview"
-                         Background="Transparent"
-                         BorderThickness="0"
-                         FontSize="12"
-                         TextWrapping="Wrap"
-                         VerticalAlignment="Stretch"
-                         VerticalScrollBarVisibility="Auto"
-                         AcceptsReturn="False"
-                         KeyDown="TxtSourcePreview_KeyDown"/>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBox x:Name="TxtSourcePreview"
+                             Grid.Row="0"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             FontSize="12"
+                             TextWrapping="Wrap"
+                             VerticalAlignment="Stretch"
+                             VerticalScrollBarVisibility="Auto"
+                             AcceptsReturn="False"
+                             KeyDown="TxtSourcePreview_KeyDown"/>
+
+                    <StackPanel x:Name="SourceJaAssistPanel"
+                                Grid.Row="1"
+                                Margin="0,4,0,0"
+                                Visibility="Collapsed">
+                        <TextBlock x:Name="TxtSourceJaStudyStatus"
+                                   Text="{DynamicResource Loc.popup.ja_study.loading}"
+                                   FontSize="9.5"
+                                   FontStyle="Italic"
+                                   Foreground="{DynamicResource JaStudyRomajiFg}"
+                                   Margin="0,0,0,2"
+                                   Visibility="Collapsed"/>
+                        <Border x:Name="SourceJaRomajiBorder"
+                                Margin="0,0,0,3"
+                                Padding="6,3,4,3"
+                                CornerRadius="5"
+                                Background="{DynamicResource JaRomajiCardBg}"
+                                BorderBrush="{DynamicResource JaRomajiCardBorder}"
+                                BorderThickness="0.8"
+                                Visibility="Collapsed">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0"
+                                        Background="{DynamicResource JaRomajiBadgeBg}"
+                                        CornerRadius="3"
+                                        Padding="4,0.5"
+                                        Margin="0,1,6,0"
+                                        VerticalAlignment="Top">
+                                    <TextBlock Text="{DynamicResource Loc.popup.ja_romaji.label}"
+                                               FontSize="9"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource JaRomajiBadgeFg}"/>
+                                </Border>
+                                <TextBox x:Name="TxtSourceJaRomaji"
+                                         Grid.Column="1"
+                                         IsReadOnly="True"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         FontSize="10"
+                                         FontWeight="Medium"
+                                         TextWrapping="Wrap"
+                                         VerticalAlignment="Center"
+                                         Foreground="{DynamicResource JaRomajiTextFg}"
+                                         Padding="0"/>
+                                <Button x:Name="BtnCopySourceRomaji"
+                                        Grid.Column="2"
+                                        Content="⧉"
+                                        Width="22"
+                                        Height="20"
+                                        FontSize="12"
+                                        Margin="4,0,0,0"
+                                        VerticalAlignment="Top"
+                                        Style="{StaticResource ActionBtnStyle}"
+                                        ToolTip="{DynamicResource Loc.popup.ja_romaji.copy_tooltip}"
+                                        Click="BtnCopySourceRomaji_Click"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="SourceJaKeywordsBorder"
+                                Padding="5,3,5,1"
+                                CornerRadius="5"
+                                Background="{DynamicResource JaStudyPanelBg}"
+                                BorderBrush="{DynamicResource JaStudyPanelBorder}"
+                                BorderThickness="0.8"
+                                Visibility="Collapsed">
+                            <ItemsControl x:Name="SourceJaKeywordsControl"
+                                          ItemTemplate="{StaticResource JaKeywordChipTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </Border>
+                    </StackPanel>
+                </Grid>
             </Border>
 
             <!-- Draggable Source/Result Divider -->
@@ -345,6 +511,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
@@ -446,6 +613,84 @@
                         Visibility="Collapsed"
                         Content="{DynamicResource Loc.popup.cta.open_api_settings}"
                         Click="BtnOpenApiSettings_Click"/>
+
+                <StackPanel x:Name="Layer1JaAssistPanel"
+                            Grid.Row="3"
+                            Margin="0,4,0,0"
+                            Visibility="Collapsed">
+                    <TextBlock x:Name="TxtLayer1JaStudyStatus"
+                               Text="{DynamicResource Loc.popup.ja_study.loading}"
+                               FontSize="9.5"
+                               FontStyle="Italic"
+                               Foreground="{DynamicResource JaStudyRomajiFg}"
+                               Margin="0,0,0,2"
+                               Visibility="Collapsed"/>
+                    <Border x:Name="Layer1JaRomajiBorder"
+                            Margin="0,0,0,3"
+                            Padding="6,3,4,3"
+                            CornerRadius="5"
+                            Background="{DynamicResource JaRomajiCardBg}"
+                            BorderBrush="{DynamicResource JaRomajiCardBorder}"
+                            BorderThickness="0.8"
+                            Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0"
+                                    Background="{DynamicResource JaRomajiBadgeBg}"
+                                    CornerRadius="3"
+                                    Padding="4,0.5"
+                                    Margin="0,1,6,0"
+                                    VerticalAlignment="Top">
+                                <TextBlock Text="{DynamicResource Loc.popup.ja_romaji.label}"
+                                           FontSize="9"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource JaRomajiBadgeFg}"/>
+                            </Border>
+                            <TextBox x:Name="TxtLayer1JaRomaji"
+                                     Grid.Column="1"
+                                     IsReadOnly="True"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     FontSize="10.5"
+                                     FontWeight="Medium"
+                                     TextWrapping="Wrap"
+                                     VerticalAlignment="Center"
+                                     Foreground="{DynamicResource JaRomajiTextFg}"
+                                     Padding="0"/>
+                            <Button x:Name="BtnCopyLayer1Romaji"
+                                    Grid.Column="2"
+                                    Content="⧉"
+                                    Width="22"
+                                    Height="20"
+                                    FontSize="12"
+                                    Margin="4,0,0,0"
+                                    VerticalAlignment="Top"
+                                    Style="{StaticResource ActionBtnStyle}"
+                                    ToolTip="{DynamicResource Loc.popup.ja_romaji.copy_tooltip}"
+                                    Click="BtnCopyLayer1Romaji_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="Layer1JaKeywordsBorder"
+                            Padding="5,3,5,1"
+                            CornerRadius="5"
+                            Background="{DynamicResource JaStudyPanelBg}"
+                            BorderBrush="{DynamicResource JaStudyPanelBorder}"
+                            BorderThickness="0.8"
+                            Visibility="Collapsed">
+                        <ItemsControl x:Name="Layer1JaKeywordsControl"
+                                      ItemTemplate="{StaticResource JaKeywordChipTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
             </Grid>
 
             <!-- Draggable Layer 1 / Layer 2 Divider -->
@@ -498,6 +743,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <DockPanel x:Name="Layer2SubHeader"
@@ -578,6 +824,84 @@
                          HorizontalAlignment="Stretch"
                          VerticalAlignment="Stretch"
                          VerticalScrollBarVisibility="Auto"/>
+
+                <StackPanel x:Name="Layer2JaAssistPanel"
+                            Grid.Row="2"
+                            Margin="0,4,0,0"
+                            Visibility="Collapsed">
+                    <TextBlock x:Name="TxtLayer2JaStudyStatus"
+                               Text="{DynamicResource Loc.popup.ja_study.loading}"
+                               FontSize="9.5"
+                               FontStyle="Italic"
+                               Foreground="{DynamicResource JaStudyRomajiFg}"
+                               Margin="0,0,0,2"
+                               Visibility="Collapsed"/>
+                    <Border x:Name="Layer2JaRomajiBorder"
+                            Margin="0,0,0,3"
+                            Padding="6,3,4,3"
+                            CornerRadius="5"
+                            Background="{DynamicResource JaRomajiCardBg}"
+                            BorderBrush="{DynamicResource JaRomajiCardBorder}"
+                            BorderThickness="0.8"
+                            Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0"
+                                    Background="{DynamicResource JaRomajiBadgeBg}"
+                                    CornerRadius="3"
+                                    Padding="4,0.5"
+                                    Margin="0,1,6,0"
+                                    VerticalAlignment="Top">
+                                <TextBlock Text="{DynamicResource Loc.popup.ja_romaji.label}"
+                                           FontSize="9"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource JaRomajiBadgeFg}"/>
+                            </Border>
+                            <TextBox x:Name="TxtLayer2JaRomaji"
+                                     Grid.Column="1"
+                                     IsReadOnly="True"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     FontSize="10.5"
+                                     FontWeight="Medium"
+                                     TextWrapping="Wrap"
+                                     VerticalAlignment="Center"
+                                     Foreground="{DynamicResource JaRomajiTextFg}"
+                                     Padding="0"/>
+                            <Button x:Name="BtnCopyLayer2Romaji"
+                                    Grid.Column="2"
+                                    Content="⧉"
+                                    Width="22"
+                                    Height="20"
+                                    FontSize="12"
+                                    Margin="4,0,0,0"
+                                    VerticalAlignment="Top"
+                                    Style="{StaticResource ActionBtnStyle}"
+                                    ToolTip="{DynamicResource Loc.popup.ja_romaji.copy_tooltip}"
+                                    Click="BtnCopyLayer2Romaji_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="Layer2JaKeywordsBorder"
+                            Padding="5,3,5,1"
+                            CornerRadius="5"
+                            Background="{DynamicResource JaStudyPanelBg}"
+                            BorderBrush="{DynamicResource JaStudyPanelBorder}"
+                            BorderThickness="0.8"
+                            Visibility="Collapsed">
+                        <ItemsControl x:Name="Layer2JaKeywordsControl"
+                                      ItemTemplate="{StaticResource JaKeywordChipTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
             </Grid>
 
             <!-- Glossary Strip (Only visible when matches > 0) -->

@@ -148,6 +148,16 @@
     "settings.appearance.show_source_preview": "Hiển thị ô văn bản nguồn ở đầu Popup",
     "settings.appearance.enable_wheel_zoom": "Tự zoom to/nhỏ bằng con lăn chuột trên tiêu đề hoặc vùng dịch (không cần Ctrl)",
     "settings.appearance.enable_wheel_zoom_tooltip": "Zoom tạm thời cho lần xem hiện tại; khi văn bản dài có thanh cuộn sẽ tự nhường con lăn cho cuộn đọc",
+    "settings.appearance.enable_ja_romaji": "Lớp câu chuẩn Romaji: hiện phiên âm Romaji chuẩn Hepburn dưới câu tiếng Nhật",
+    "settings.appearance.enable_ja_romaji_tooltip": "Hiển thị 1 ô câu Romaji chuẩn Hepburn (dễ đọc, có nút sao chép riêng) dưới bản dịch JA (Lớp 1/2) và dưới ô Nguồn khi nguồn là tiếng Nhật",
+    "settings.appearance.enable_ja_study": "Lọc từ khóa tiếng Nhật: trích 3–6 từ khóa kèm Romaji & nghĩa ngắn dưới câu JA",
+    "settings.appearance.enable_ja_study_tooltip": "Tự động trích 3–6 thẻ từ khóa có thể bấm sao chép dưới bản dịch JA (Lớp 1/2) và dưới ô Nguồn tiếng Nhật (ưu tiên AI nếu có Key, tự dự phòng Google/Bing miễn phí)",
+    "popup.ja_romaji.label": "Romaji",
+    "popup.ja_romaji.copy_tooltip": "Sao chép câu Romaji",
+    "popup.ja_romaji.loading": "Đang tạo phiên âm Romaji...",
+    "popup.ja_study.loading": "Đang lọc từ khóa & Romaji...",
+    "popup.ja_study.copy_tooltip": "Bấm để sao chép: {0}",
+    "popup.ja_study.copied": "Đã chép",
     "settings.appearance.run_at_startup": "Khởi động cùng Windows",
     "settings.appearance.excluded_label": "Loại trừ ứng dụng không hiện icon nổi (cách nhau bởi dấu phẩy, không cần .exe):",
 
@@ -239,6 +249,17 @@
     "qc.demo.release_notes": "• Cải thiện tốc độ dịch & viết lại câu AI (~1s)\n• Tự động nhận diện văn bản đa ngữ\n• Giữ nguyên settings.json (API Key) và glossary.xlsx khi cập nhật"
   },
   "changelog": [
+    {
+      "version": "v1.0.6",
+      "date": "2026-12-30",
+      "summary": "Lớp câu chuẩn Romaji đỏ gọn 1 hàng, lọc từ khóa bắt buộc đủ Romaji + nghĩa Việt & hỗ trợ JA 2 chiều",
+      "highlights": [
+        "Tách 2 công tắc độc lập (mặc định TẮT) trong Cài đặt → Tab 4: Lớp câu chuẩn Romaji (Hepburn không dấu trường âm ou/uu/aa/ii/ee) và Lọc từ khóa tiếng Nhật.",
+        "Thiết kế lại dải Romaji gọn 1 hàng chữ đỏ tương phản cao (nhỏ hơn chữ dịch khoảng 3 pt, kèm nhãn Romaji và nút sao chép ⧉ riêng), giữ nguyên nút ⧉ / ⧉2 chỉ chép bản dịch sạch.",
+        "Bắt buộc mỗi thẻ từ khóa (10 pt, bấm để sao chép) đủ 3 thành phần: Từ JA · romaji (nghĩa tiếng Việt), kể cả từ ngắn thuần Hiragana; tự bù qua Bing và loại bỏ thẻ thiếu nghĩa.",
+        "Hỗ trợ 2 chiều (dưới Lớp 1/2 đích JA và dưới ô Nguồn tiếng Nhật), ưu tiên AI khi có Key và tự dự phòng Google dt=rm → Bing ttransliteratev3 → bộ chuyển Kana nội bộ kèm LRU cache dùng lại."
+      ]
+    },
     {
       "version": "v1.0.5",
       "date": "2026-12-20",

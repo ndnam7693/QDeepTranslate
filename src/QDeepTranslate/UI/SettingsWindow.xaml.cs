@@ -131,6 +131,8 @@ public partial class SettingsWindow : Window
         CmbSecondLayerLang.IsEnabled = s.EnableSecondTranslationLayer;
         _suppressLangRoutingPreview = false;
         TxtFontSize.Text = s.PopupFontSize.ToString("0.#", CultureInfo.InvariantCulture);
+        ChkEnableJapaneseRomaji.IsChecked = s.EnableJapaneseRomajiLayer;
+        ChkEnableJapaneseStudy.IsChecked = s.EnableJapaneseStudyMode;
         ChkShowSourcePreview.IsChecked = s.ShowSourcePreview;
         ChkEnableWheelZoom.IsChecked = s.EnableWheelZoomOnPopup;
         ChkRunAtStartup.IsChecked = IsStartupEnabled();
@@ -551,6 +553,8 @@ public partial class SettingsWindow : Window
         if (CmbSecondLayerLang.SelectedItem is ComboBoxItem layer2Item)
             s.SecondLayerTargetLanguage = layer2Item.Tag?.ToString() ?? "ja";
         s.PopupFontSize = Math.Round(fs, 1);
+        s.EnableJapaneseRomajiLayer = ChkEnableJapaneseRomaji.IsChecked == true;
+        s.EnableJapaneseStudyMode = ChkEnableJapaneseStudy.IsChecked == true;
         s.ShowSourcePreview = ChkShowSourcePreview.IsChecked == true;
         s.EnableWheelZoomOnPopup = ChkEnableWheelZoom.IsChecked == true;
         s.AutoCheckUpdates = ChkAutoCheckUpdates.IsChecked == true;
